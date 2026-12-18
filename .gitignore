@@ -52,4 +52,5 @@ firebase.json
 /src/config/clientConfig.json
 
 /project_builder/clients/
+project_builder/firebase/*
 
