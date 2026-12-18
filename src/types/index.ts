@@ -522,6 +522,17 @@ export interface OrderSettings {
   orderMode?: string;
 }
 
+export type OtpChannel = 'whatsapp' | 'sms' | 'email';
+
+export interface OtpCapabilities {
+  enabled: boolean;
+  primaryChannel: OtpChannel | 'auto';
+  channels: Record<OtpChannel, boolean>;
+  availableChannels: OtpChannel[];
+  otpLength: number;
+  expiresInMinutes: number;
+}
+
 export type DesignLanguage = 'material' | 'glass';
 
 export interface WebsiteConfig {
