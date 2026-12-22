@@ -121,11 +121,25 @@ export default function CheckoutModal({
 
   const currentShippingFee = calculateShippingForGov(checkoutGovernorate);
   const currentGrandTotal = Math.max(0, subtotal - sliceDiscount + currentShippingFee + vatAmount);
+  const websiteOrderSettings = config?.website?.orderSettings || {};
+  const isWhatsappOrderMode = websiteOrderSettings.sendOrdersToWhatsapp === true;
+
+  const normalizeWhatsappPhone = (raw?: string): string => {
+    if (!raw) return "";
+    let digits = raw.replace(/[^\d]/g, "");
+    if (!digits) return "";
+    if (digits.startsWith("01") && digits.length === 11) {
+      digits = `2${digits}`;
+    } else if (digits.startsWith("00")) {
+      digits = digits.slice(2);
+    }
+    return digits;
+  };
 
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setCheckoutError("");
-    if (!authToken || !currentUser) {
+    if (!isWhatsappOrderMode && (!authToken || !currentUser)) {
       alert(lang === "ar" ? "يرجى تسجيل الدخول أولاً." : "Please log in first.");
       onRequireLogin();
       onClose();
@@ -166,6 +180,13 @@ export default function CheckoutModal({
           }
         }
 
+        if (Array.isArray(item.product.additionalData?.selectedAddons)) {
+          item.product.additionalData!.selectedAddons.forEach((addon) => {
+            const label = addon.groupName ? `${addon.groupName}: ${addon.name}` : addon.name;
+            variantParts.push(addon.price > 0 ? `${label} (+${addon.price})` : label);
+          });
+        }
+
         return {
           id: item.product.id,
           name: baseName,
@@ -196,6 +217,109 @@ export default function CheckoutModal({
       const allowDefaultWorkflow = orderSettings.allowDefaultWorkflow ?? true;
       const calculationMode = orderSettings.calculationMode ?? 2;
       const orderMode = orderSettings.orderMode || "C2B";
+
+      if (isWhatsappOrderMode) {
+        const rawTarget =
+          orderSettings.whatsappOrderSource === "custom"
+            ? orderSettings.whatsappOrderNumber
+            : config?.website?.socialMedia?.whatsapp || config?.website?.footer?.phone;
+        const targetPhone = normalizeWhatsappPhone(rawTarget);
+        if (!targetPhone) {
+          setCheckoutError(
+            lang === "ar"
+              ? "لم يتم تحديد رقم واتساب لاستقبال الطلبات في إعدادات الموقع."
+              : "No WhatsApp number is configured for receiving orders."
+          );
+          return;
+        }
+
+        const govObj = checkoutGovList.find((g) => g.id === checkoutGovernorate);
+        const cityObj = checkoutCityList.find((c) => c.id === checkoutCity);
+        const govName =
+          (typeof govObj?.name === "string"
+            ? govObj.name
+            : govObj?.name?.[lang] || govObj?.name?.ar || govObj?.name?.en) ||
+          checkoutGovernorate;
+        const cityName =
+          (typeof cityObj?.name === "string"
+            ? cityObj.name
+            : cityObj?.name?.[lang] || cityObj?.name?.ar || cityObj?.name?.en) ||
+          checkoutCity;
+
+        const storeTitle = config?.website?.appTitle || config?.layout?.appTitle || "";
+        const lines: string[] = [
+          lang === "ar" ? `🛒 *طلب جديد*${storeTitle ? ` - ${storeTitle}` : ""}` : `🛒 *New Order*${storeTitle ? ` - ${storeTitle}` : ""}`,
+          "",
+          lang === "ar" ? `👤 *الاسم:* ${checkoutName}` : `👤 *Name:* ${checkoutName}`,
+          lang === "ar" ? `📞 *الهاتف:* ${checkoutPhone}` : `📞 *Phone:* ${checkoutPhone}`,
+          ...(govName || cityName
+            ? [
+                lang === "ar"
+                  ? `📍 *المنطقة:* ${[govName, cityName].filter(Boolean).join(" - ")}`
+                  : `📍 *Area:* ${[govName, cityName].filter(Boolean).join(" - ")}`,
+              ]
+            : []),
+          ...(checkoutAddress
+            ? [
+                lang === "ar"
+                  ? `🏠 *العنوان:* ${checkoutAddress}`
+                  : `🏠 *Address:* ${checkoutAddress}`,
+              ]
+            : []),
+          "",
+          lang === "ar" ? "📦 *المنتجات:*" : "📦 *Items:*",
+          ...orderItems.map((it, idx) => {
+            const desc = it.description ? ` (${it.description})` : "";
+            return `${idx + 1}. ${it.name}${desc} × ${it.quantity} = ${formatPrice(
+              it.totalPrice,
+              currency,
+              lang
+            )}`;
+          }),
+          "",
+          lang === "ar"
+            ? `💰 *المجموع الفرعي:* ${formatPrice(subtotal, currency, lang)}`
+            : `💰 *Subtotal:* ${formatPrice(subtotal, currency, lang)}`,
+          ...(sliceDiscount > 0
+            ? [
+                lang === "ar"
+                  ? `🏷️ *الخصم:* -${formatPrice(sliceDiscount, currency, lang)}`
+                  : `🏷️ *Discount:* -${formatPrice(sliceDiscount, currency, lang)}`,
+              ]
+            : []),
+          ...(finalShippingFee > 0
+            ? [
+                lang === "ar"
+                  ? `🚚 *الشحن:* ${formatPrice(finalShippingFee, currency, lang)}`
+                  : `🚚 *Shipping:* ${formatPrice(finalShippingFee, currency, lang)}`,
+              ]
+            : []),
+          ...(enableVat && vatAmount > 0
+            ? [
+                lang === "ar"
+                  ? `🧾 *الضريبة:* ${formatPrice(vatAmount, currency, lang)}`
+                  : `🧾 *VAT:* ${formatPrice(vatAmount, currency, lang)}`,
+              ]
+            : []),
+          lang === "ar"
+            ? `✅ *الإجمالي النهائي:* ${formatPrice(orderTotal, currency, lang)}`
+            : `✅ *Grand Total:* ${formatPrice(orderTotal, currency, lang)}`,
+        ];
+
+        const waUrl = `https://wa.me/${targetPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+
+        clearCart();
+        clearCampaignAttribution();
+        setOrderSuccessData({
+          orderId: `WA-${Date.now().toString().slice(-6)}`,
+          total: orderTotal,
+          itemsCount: orderItems.reduce((sum, item) => sum + item.quantity, 0),
+          recipientName: checkoutName,
+          recipientPhone: checkoutPhone,
+        });
+        return;
+      }
 
       const createdOrder = await api.createOrder({
         organizationId: orgId,
@@ -296,18 +420,20 @@ export default function CheckoutModal({
             </p>
 
             <div className="orderSuccessActions">
-              <button
-                type="button"
-                onClick={() => {
-                  setOrderSuccessData(null);
-                  onOrderSuccessViewOrders();
-                }}
-                className="glowButton"
-                style={{ flex: 1, justifyContent: "center", padding: "0.8rem", fontSize: "0.95rem" }}
-              >
-                <span>📦</span>
-                <span>{lang === "ar" ? "عرض تفاصيل طلباتي" : "View My Orders"}</span>
-              </button>
+              {!isWhatsappOrderMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrderSuccessData(null);
+                    onOrderSuccessViewOrders();
+                  }}
+                  className="glowButton"
+                  style={{ flex: 1, justifyContent: "center", padding: "0.8rem", fontSize: "0.95rem" }}
+                >
+                  <span>📦</span>
+                  <span>{lang === "ar" ? "عرض تفاصيل طلباتي" : "View My Orders"}</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -536,6 +662,16 @@ export default function CheckoutModal({
                                   .join(" - ")}
                               </span>
                             ) : null}
+                            {Array.isArray(item.product.additionalData?.selectedAddons) &&
+                              item.product.additionalData!.selectedAddons.length > 0 && (
+                                <span style={{ fontSize: "0.75rem", opacity: 0.75 }}>
+                                  {item.product.additionalData!.selectedAddons
+                                    .map((a) =>
+                                      `${a.groupName ? `${a.groupName}: ` : ""}${a.name}${a.price > 0 ? ` (+${formatPrice(a.price, currency, lang)})` : ""}`
+                                    )
+                                    .join(" | ")}
+                                </span>
+                              )}
                             <span className="summaryItemQty">
                               {lang === "ar"
                                 ? `الكمية: ${item.quantity}`
@@ -707,9 +843,13 @@ export default function CheckoutModal({
                         </>
                       ) : (
                         <>
-                          <span>🔒</span>
+                          <span>{isWhatsappOrderMode ? "💬" : "🔒"}</span>
                           <span>
-                            {lang === "ar"
+                            {isWhatsappOrderMode
+                              ? lang === "ar"
+                                ? "إرسال الطلب عبر واتساب"
+                                : "Send Order via WhatsApp"
+                              : lang === "ar"
                               ? "تأكيد وإرسال الطلب الآن"
                               : "Confirm & Place Order Now"}
                           </span>

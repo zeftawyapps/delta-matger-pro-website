@@ -2,6 +2,7 @@
   position: fixed;
   top: 0;
   left: 0;
+  right: 0;
   width: 100%;
   z-index: 100;
   transition: all var(--transition-smooth) ease;
@@ -106,7 +107,7 @@
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 1rem 1.5rem;
+  padding: 0.55rem 1.5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -155,7 +156,7 @@
 }
 
 .logoImage {
-  height: clamp(42px, 36px + 1.2vh, 60px);
+  height: clamp(46px, 42px + 1.2vh, 58px);
   width: auto;
   max-width: 220px;
   object-fit: contain;
@@ -231,7 +232,7 @@
 }
 
 .navLink {
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--fg);
   text-decoration: none;
@@ -969,7 +970,7 @@
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(8px);
-  z-index: 250;
+  z-index: 10050;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -990,6 +991,34 @@
   max-height: 90vh;
   overflow-y: auto;
   animation: modalReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (max-width: 767px) {
+  .modalOverlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .loginModal {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92vh;
+    border-radius: 22px 22px 0 0 !important;
+    border-bottom: none;
+    padding: 1.5rem 1rem calc(1.25rem + var(--safe-area-bottom, 0px)) !important;
+    animation: sheetSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes modalReveal {

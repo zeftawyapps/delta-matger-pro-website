@@ -32,6 +32,12 @@ interface AuthState {
     password: string,
     orgId?: string
   ) => Promise<void>;
+  completePasswordReset: (args: {
+    identifier: string;
+    newPassword: string;
+    resetToken: string;
+    orgId?: string;
+  }) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
   updateProfile: (profileInput: UserProfile) => Promise<void>;
@@ -135,6 +141,36 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       organizationId: orgId,
     });
     await get().loginWithPhone(phone, password, orgId);
+  },
+
+  completePasswordReset: async ({
+    identifier,
+    newPassword,
+    resetToken,
+    orgId,
+  }) => {
+    const auth = await authService.resetPassword({
+      identifier,
+      newPassword,
+      resetToken,
+    });
+    authService.setStoredToken(auth.token);
+    set({ authToken: auth.token, currentUser: auth.user });
+
+    try {
+      const profileData = await authService.getMyProfile(auth.token);
+      set({ profile: profileData });
+    } catch {
+      set({ profile: null });
+    }
+
+    if (orgId) {
+      const policy = await catalogService.getOrganizationPolicy(
+        orgId,
+        auth.token
+      );
+      set({ organizationPolicy: policy });
+    }
   },
 
   logout: () => {

@@ -195,6 +195,20 @@ export default function CartDrawer({
                           )}
                         </>
                       )}
+                      {Array.isArray(item.product.additionalData?.selectedAddons) &&
+                        item.product.additionalData!.selectedAddons.map((addon, aIdx) => (
+                          <span key={`addon-${aIdx}`} className={styles.cartSpecChip}>
+                            {addon.groupName && (
+                              <span style={{ opacity: 0.7 }}>{addon.groupName}:</span>
+                            )}
+                            <span>{addon.name}</span>
+                            {addon.price > 0 && (
+                              <span style={{ opacity: 0.75 }}>
+                                (+{formatPrice(addon.price, currency, lang)})
+                              </span>
+                            )}
+                          </span>
+                        ))}
                     </div>
 
                     {/* Stepper and Price Row */}

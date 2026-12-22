@@ -109,12 +109,12 @@ export default function CategoryGrid({
               key={cat.id}
               onClick={() => onSelectCategory(cat.id)}
               className={`${styles.categoryCard} glassCard ${
-                activeCategory === cat.id ? styles.activeCategory : ""
+                activeCategory === cat.id ? styles.activeCategoryCard : ""
               }`}
               role="button"
               aria-pressed={activeCategory === cat.id}
             >
-              <img src={cat.image} alt={name} className={styles.catImage} />
+              <img src={cat.image} alt={name} className={styles.catImg} />
               <div className={styles.catOverlay}>
                 <span>{name}</span>
               </div>
