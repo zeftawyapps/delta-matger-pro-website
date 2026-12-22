@@ -91,10 +91,53 @@ export default function ProductGrid({ products, columns, config }: ProductGridPr
           const isNew = product.isNew;
           const isBestSeller = product.isBestSeller;
 
+          const cardLayout =
+            config?.productCardLayout ||
+            (typeof config?.cardStyle === "string"
+              ? config.cardStyle
+              : config?.cardStyle?.layout) ||
+            config?.variant ||
+            "classic";
+          const showCard =
+            cardLayout === "clean_outlined"
+              ? config?.showCard === true
+              : config?.showCard !== false &&
+                config?.cardStyle?.showCard !== false;
+
+          // Extract first size/variant label if present for clean_outlined subtitle
+          const sizeOpt = product.priceOptions?.[0];
+          const firstSizeLabel = sizeOpt?.sizeDisplay
+            ? typeof sizeOpt.sizeDisplay === "string"
+              ? sizeOpt.sizeDisplay
+              : sizeOpt.sizeDisplay[lang] || sizeOpt.sizeDisplay.ar || ""
+            : (() => {
+                const vg = product.variants?.find((v) => {
+                  const n = (
+                    typeof v.name === "string"
+                      ? v.name
+                      : v.name?.[lang] || v.name?.ar || v.name?.en || ""
+                  ).toLowerCase();
+                  return n.includes("مقاس") || n.includes("size");
+                });
+                const opt = vg?.options?.[0];
+                if (!opt) return "";
+                return typeof opt.value === "string"
+                  ? opt.value
+                  : opt.value?.[lang] || opt.value?.ar || "";
+              })();
+
           return (
             <div
               key={product.id}
-              className={`${styles.productCard} glassCard animateFadeUp`}
+              className={[
+                styles.productCard,
+                showCard ? "glassCard" : styles.productCardNoCard,
+                cardLayout === "clean_outlined" ? styles.productCardCleanOutlined : "",
+                cardLayout === "overlay" ? styles.productCardOverlay : "",
+                "animateFadeUp",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               style={cardStyleVars as any}
             >
               <Link href={`/store/${product.id}`} className={styles.productLink}>
@@ -112,6 +155,13 @@ export default function ProductGrid({ products, columns, config }: ProductGridPr
                       <span className={styles.fallbackIcon}>🛍️</span>
                       <span className={styles.fallbackText}>{nameStr.slice(0, 15)}</span>
                     </div>
+                  )}
+
+                  {cardLayout === "clean_outlined" && (
+                    <span className={styles.cleanRatingPill}>
+                      <span>{typeof ratingVal === "number" ? ratingVal.toFixed(0) : "5"}</span>
+                      <span style={{ color: "#f59e0b" }}>★</span>
+                    </span>
                   )}
 
                   {/* Badges container */}
@@ -133,55 +183,135 @@ export default function ProductGrid({ products, columns, config }: ProductGridPr
                     )}
                   </div>
                 </div>
-                
-                <div className={styles.productBody}>
-                  {catLabel && <span className={styles.productCat}>{catLabel}</span>}
-                  <h3 className={styles.productTitle}>{nameStr}</h3>
-                  
-                  {/* Rating */}
-                  <div className={styles.ratingRow}>
-                    <div className={styles.starsWrapper}>
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" strokeWidth="1">
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-                      </svg>
-                      <span className={styles.ratingScore}>{typeof ratingVal === 'number' ? ratingVal.toFixed(1) : '5.0'}</span>
-                    </div>
-                    <span className={styles.ratingCount}>({reviewsVal})</span>
-                  </div>
 
-                  <div className={styles.priceRow}>
-                    <div className={styles.priceCol}>
-                      <span className={styles.productPrice}>
+                {cardLayout === "clean_outlined" ? (
+                  <div className={styles.cleanBody}>
+                    <h3 className={styles.cleanTitle}>{nameStr}</h3>
+                    {firstSizeLabel && (
+                      <p className={styles.cleanSubtitle}>
+                        {lang === "ar" && !firstSizeLabel.includes("مقاس")
+                          ? `مقاس ${firstSizeLabel}`
+                          : firstSizeLabel}
+                      </p>
+                    )}
+                    <div className={styles.cleanPriceRow}>
+                      <span className={styles.cleanCurrentPrice}>
                         {formatPrice(displayPrice, organizationPolicy?.logistics?.currency, lang)}
                       </span>
                       {hasDiscount && displayOldPrice && displayOldPrice > displayPrice && (
-                        <span className={styles.productOldPrice}>
+                        <span className={styles.cleanOldPrice}>
                           {formatPrice(displayOldPrice, organizationPolicy?.logistics?.currency, lang)}
                         </span>
                       )}
                     </div>
-
                     <button
                       type="button"
                       onClick={(e) => handleQuickAdd(product, e)}
-                      className={`${styles.quickAddBtn} ${addedProductId === product.id ? styles.added : ""}`}
-                      aria-label={addedProductId === product.id ? t.addedToCart : t.addToCart}
-                      title={addedProductId === product.id ? t.addedToCart : t.addToCart}
+                      className={`${styles.cleanOutlinedAddBtn} ${addedProductId === product.id ? styles.added : ""}`}
                     >
-                      {addedProductId === product.id ? (
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12"/>
-                        </svg>
-                      ) : (
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="8" cy="21" r="1"/>
-                          <circle cx="19" cy="21" r="1"/>
-                          <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
-                        </svg>
-                      )}
+                      {addedProductId === product.id
+                        ? `✓ ${t.addedToCart}`
+                        : `+ ${t.addToCart}`}
                     </button>
                   </div>
-                </div>
+                ) : cardLayout === "overlay" ? (
+                  <div className={styles.overlayBody}>
+                    <h3 className={styles.productTitle}>{nameStr}</h3>
+                    <div className={styles.priceRow}>
+                      <div className={styles.priceCol}>
+                        <span className={styles.productPrice}>
+                          {formatPrice(displayPrice, organizationPolicy?.logistics?.currency, lang)}
+                        </span>
+                        {hasDiscount && displayOldPrice && displayOldPrice > displayPrice && (
+                          <span className={styles.productOldPrice} style={{ color: "rgba(255,255,255,0.75)" }}>
+                            {formatPrice(displayOldPrice, organizationPolicy?.logistics?.currency, lang)}
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => handleQuickAdd(product, e)}
+                        className={`${styles.quickAddBtn} ${addedProductId === product.id ? styles.added : ""}`}
+                        aria-label={t.addToCart}
+                      >
+                        {addedProductId === product.id ? "✓" : "+"}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className={styles.productBody}>
+                    {catLabel && <span className={styles.productCat}>{catLabel}</span>}
+                    <h3 className={styles.productTitle}>{nameStr}</h3>
+
+                    {/* Rating */}
+                    <div className={styles.ratingRow}>
+                      <div className={styles.starsWrapper}>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" strokeWidth="1">
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                        </svg>
+                        <span className={styles.ratingScore}>{typeof ratingVal === 'number' ? ratingVal.toFixed(1) : '5.0'}</span>
+                      </div>
+                      <span className={styles.ratingCount}>({reviewsVal})</span>
+                    </div>
+
+                    {cardLayout === "compact_quick_add" ? (
+                      <>
+                        <div className={styles.priceCol}>
+                          <span className={styles.productPrice}>
+                            {formatPrice(displayPrice, organizationPolicy?.logistics?.currency, lang)}
+                          </span>
+                          {hasDiscount && displayOldPrice && displayOldPrice > displayPrice && (
+                            <span className={styles.productOldPrice}>
+                              {formatPrice(displayOldPrice, organizationPolicy?.logistics?.currency, lang)}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => handleQuickAdd(product, e)}
+                          className={`${styles.compactQuickAddBtn} ${addedProductId === product.id ? styles.added : ""}`}
+                        >
+                          {addedProductId === product.id
+                            ? `✓ ${t.addedToCart}`
+                            : `+ ${t.addToCart}`}
+                        </button>
+                      </>
+                    ) : (
+                      <div className={styles.priceRow}>
+                        <div className={styles.priceCol}>
+                          <span className={styles.productPrice}>
+                            {formatPrice(displayPrice, organizationPolicy?.logistics?.currency, lang)}
+                          </span>
+                          {hasDiscount && displayOldPrice && displayOldPrice > displayPrice && (
+                            <span className={styles.productOldPrice}>
+                              {formatPrice(displayOldPrice, organizationPolicy?.logistics?.currency, lang)}
+                            </span>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={(e) => handleQuickAdd(product, e)}
+                          className={`${styles.quickAddBtn} ${addedProductId === product.id ? styles.added : ""}`}
+                          aria-label={addedProductId === product.id ? t.addedToCart : t.addToCart}
+                          title={addedProductId === product.id ? t.addedToCart : t.addToCart}
+                        >
+                          {addedProductId === product.id ? (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="20 6 9 17 4 12"/>
+                            </svg>
+                          ) : (
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <circle cx="8" cy="21" r="1"/>
+                              <circle cx="19" cy="21" r="1"/>
+                              <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </Link>
             </div>
           );

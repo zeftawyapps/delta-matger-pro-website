@@ -151,3 +151,5 @@
 | 2026-11-28 18:18:58 | **UAT** | `default` | 1.10.3 | 15 | `delta-demo-website-deltastore` | 🚀 رفع للاستضافة (Firebase Deploy) | ✅ ناجح |
 | 2026-11-28 18:21:09 | **UAT** | `default` | 1.10.3 | 15 | `delta-demo-website-deltastore` | 🚀 رفع للاستضافة (Firebase Deploy) | ✅ ناجح |
 | 2026-11-28 18:38:45 | **DOMANSY** | `default` | 1.10.3 | 15 | `claent-site` | 🚀 رفع للاستضافة (Firebase Deploy) | ✅ ناجح |
+| 2026-12-20 18:38:24 | **LOCAL** | `default` | 1.10.3 | 15 | `local-orgs` | 🚀 رفع للاستضافة (Firebase Deploy) | ✅ ناجح |
+| 2026-12-20 18:39:49 | **UAT** | `default` | 1.10.3 | 15 | `delta-demo-website-deltastore` | 🚀 رفع للاستضافة (Firebase Deploy) | ✅ ناجح |

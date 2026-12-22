@@ -1,6 +1,7 @@
 import "./globals.css";
 import { AppContextProvider } from "@/context/AppContext";
 import { DEFAULT_DESIGN_LANGUAGE } from "@/utils/theme";
+import FloatingWhatsApp from "@/components/common/FloatingWhatsApp";
 import { ReactNode } from "react";
 import type { Viewport } from "next";
 import clientConfig from "@/config/clientConfig.json";
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </head>
         <body suppressHydrationWarning>
           {children}
+          <FloatingWhatsApp />
         </body>
       </html>
     </AppContextProvider>

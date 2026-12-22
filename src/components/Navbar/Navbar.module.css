@@ -970,7 +970,7 @@
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(8px);
-  z-index: 250;
+  z-index: 10050;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -991,6 +991,34 @@
   max-height: 90vh;
   overflow-y: auto;
   animation: modalReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (max-width: 767px) {
+  .modalOverlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .loginModal {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 92vh;
+    border-radius: 22px 22px 0 0 !important;
+    border-bottom: none;
+    padding: 1.5rem 1rem calc(1.25rem + var(--safe-area-bottom, 0px)) !important;
+    animation: sheetSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes modalReveal {

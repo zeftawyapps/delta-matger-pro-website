@@ -8,6 +8,7 @@ interface UIState {
   lang: "ar" | "en";
   searchQuery: string;
   appMode: AppMode;
+  showFloatingWhatsapp: boolean;
 
   setTheme: (theme: string) => void;
   toggleTheme: () => void;
@@ -16,6 +17,8 @@ interface UIState {
   setSearchQuery: (query: string) => void;
   setAppMode: (mode: AppMode) => void;
   setAppModeDirect: (mode: AppMode) => void;
+  setShowFloatingWhatsapp: (show: boolean) => void;
+  toggleFloatingWhatsapp: () => void;
 }
 
 export const useUIStore = create<UIState>((set, get) => ({
@@ -23,6 +26,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   lang: "ar",
   searchQuery: "",
   appMode: "blog",
+  showFloatingWhatsapp: true,
 
   setTheme: (theme) => set({ theme }),
 
@@ -55,6 +59,21 @@ export const useUIStore = create<UIState>((set, get) => ({
     set({ appMode: mode });
     if (typeof window !== "undefined") {
       localStorage.setItem("appMode", mode);
+    }
+  },
+
+  setShowFloatingWhatsapp: (show) => {
+    set({ showFloatingWhatsapp: show });
+    if (typeof window !== "undefined") {
+      localStorage.setItem("showFloatingWhatsapp", String(show));
+    }
+  },
+
+  toggleFloatingWhatsapp: () => {
+    const next = !get().showFloatingWhatsapp;
+    set({ showFloatingWhatsapp: next });
+    if (typeof window !== "undefined") {
+      localStorage.setItem("showFloatingWhatsapp", String(next));
     }
   },
 }));

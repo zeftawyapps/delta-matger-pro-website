@@ -42,6 +42,9 @@ export default function TrustBadges({ items, title, description, config }: Trust
           { icon: "🎧", title: t.trustSupport, description: t.trustSupportSub },
         ];
 
+  const showCards =
+    config?.showCards !== false && config?.displayStyle !== "minimal";
+
   return (
     <section className={`${styles.trustSection} animateFadeUp`}>
       <SectionHeader
@@ -54,7 +57,14 @@ export default function TrustBadges({ items, title, description, config }: Trust
           const titleStr = resolveLocalizedText(item.title, lang);
           const descStr = resolveLocalizedText(item.description || item.desc, lang);
           return (
-            <div key={index} className={`${styles.trustCard} glassCard attractiveCard`}>
+            <div
+              key={index}
+              className={
+                showCards
+                  ? `${styles.trustCard} glassCard attractiveCard`
+                  : styles.trustItemMinimal
+              }
+            >
               <span className={styles.trustIcon}>{item.icon || "✓"}</span>
               <div>
                 {titleStr && <h4>{titleStr}</h4>}

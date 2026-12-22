@@ -62,11 +62,29 @@ export interface ProductVariant {
   options: ProductVariantOption[];
 }
 
-export interface ProductAddon {
+export interface ProductAddonOption {
+  addonId?: string;
   id?: string;
   name: string | LocalizedString;
   price?: number;
+}
+
+export interface ProductAddon {
+  id?: string;
+  addonId?: string;
+  name: string | LocalizedString;
+  price?: number;
+  isMultiSelect?: boolean;
+  isRequired?: boolean;
+  options?: ProductAddonOption[];
   [key: string]: any;
+}
+
+export interface SelectedAddonItem {
+  groupName?: string;
+  addonId?: string;
+  name: string;
+  price: number;
 }
 
 export interface ProductOption {
@@ -126,6 +144,7 @@ export interface Product {
     selectedSize?: string;
     selectedColor?: string;
     selectedVariants?: Record<string, string>;
+    selectedAddons?: SelectedAddonItem[];
     variants?: ProductVariant[];
     addons?: ProductAddon[];
     options?: ProductOption[];
@@ -520,6 +539,9 @@ export interface OrderSettings {
   allowDefaultWorkflow?: boolean;
   calculationMode?: number;
   orderMode?: string;
+  sendOrdersToWhatsapp?: boolean;
+  whatsappOrderSource?: 'footer' | 'custom';
+  whatsappOrderNumber?: string;
 }
 
 export type OtpChannel = 'whatsapp' | 'sms' | 'email';
@@ -543,6 +565,8 @@ export interface WebsiteConfig {
   fontFamily?: 'alexandria' | 'ibm_plex' | 'readex' | 'cairo' | 'outfit';
   backgroundPattern?: 'dots' | 'grid' | 'mesh' | 'none';
   buttonEffect?: 'shimmer' | 'glow' | 'pulse' | 'none';
+  showFloatingWhatsapp?: boolean;
+  floatingWhatsappNumber?: string;
   navbarShowTitle?: boolean;
   showTitle?: boolean;
   appTitle?: string;
