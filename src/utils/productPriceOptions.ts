@@ -135,7 +135,13 @@ export function getCartLineKey(product: Product): string {
         .map(([k, v]) => `${k}:${v}`)
         .join('|')
     : '';
-  return `${product.id}::${sizeKey}::${colorKey}::${variantsKey}`;
+  const addonsKey = Array.isArray(product.additionalData?.selectedAddons)
+    ? product.additionalData!.selectedAddons
+        .map((a) => `${a.groupName || ''}:${a.addonId || a.name}`)
+        .sort()
+        .join('|')
+    : '';
+  return `${product.id}::${sizeKey}::${colorKey}::${variantsKey}::${addonsKey}`;
 }
 
 /** Pricing display for a cart line (product.price is already the discounted unit price). */

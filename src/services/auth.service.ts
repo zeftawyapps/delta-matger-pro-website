@@ -1,4 +1,4 @@
-import { AuthPayload, UserProfile } from "@/types";
+import { AuthPayload, OtpCapabilities, OtpChannel, UserProfile } from "@/types";
 import { getResponseData, isObject, requestJson } from "./client";
 
 export function normalizePhone(rawPhone: string): string {
@@ -124,6 +124,112 @@ export const authService = {
       args.password,
       args.organizationId
     );
+  },
+
+  getOtpCapabilities: async (
+    organizationId?: string
+  ): Promise<OtpCapabilities> => {
+    const query = organizationId
+      ? `?organizationId=${encodeURIComponent(organizationId)}`
+      : "";
+    try {
+      const payload = await requestJson(`/auth/otp-capabilities${query}`, {
+        method: "GET",
+      });
+      const data = getResponseData(payload);
+      const caps = data?.otpCapabilities || data;
+      if (caps && typeof caps.enabled === "boolean") {
+        return caps as OtpCapabilities;
+      }
+    } catch {
+      // Fallback to /system/info
+    }
+
+    const sysPayload = await requestJson(`/system/info${query}`, {
+      method: "GET",
+    });
+    const sysData = getResponseData(sysPayload);
+    if (sysData?.otpCapabilities) {
+      return sysData.otpCapabilities as OtpCapabilities;
+    }
+    return {
+      enabled: false,
+      primaryChannel: "auto",
+      channels: { whatsapp: false, sms: false, email: false },
+      availableChannels: [],
+      otpLength: 6,
+      expiresInMinutes: 5,
+    };
+  },
+
+  requestOtp: async (args: {
+    identifier: string;
+    organizationId?: string;
+    channel?: OtpChannel | "auto";
+    recoveryEmail?: string;
+  }): Promise<{ channel: OtpChannel; destination: string }> => {
+    const rawId = args.identifier.trim();
+    const identifier = rawId.includes("@")
+      ? rawId
+      : normalizePhone(rawId) || rawId;
+    const payload = await requestJson("/auth/request-otp", {
+      method: "POST",
+      body: JSON.stringify({
+        identifier,
+        ...(args.organizationId ? { organizationId: args.organizationId } : {}),
+        ...(args.channel ? { channel: args.channel } : {}),
+        ...(args.recoveryEmail?.trim()
+          ? { recoveryEmail: args.recoveryEmail.trim() }
+          : {}),
+      }),
+    });
+    return getResponseData(payload);
+  },
+
+  verifyOtp: async (
+    identifierInput: string,
+    otp: string
+  ): Promise<{ resetToken: string }> => {
+    const rawId = identifierInput.trim();
+    const identifier = rawId.includes("@")
+      ? rawId
+      : normalizePhone(rawId) || rawId;
+    const payload = await requestJson("/auth/verify-otp", {
+      method: "POST",
+      body: JSON.stringify({ identifier, otp: otp.trim() }),
+    });
+    const data = getResponseData(payload);
+    if (!data?.resetToken) {
+      throw new Error("Reset token missing in OTP verification response");
+    }
+    return { resetToken: data.resetToken };
+  },
+
+  resetPassword: async (args: {
+    identifier: string;
+    newPassword: string;
+    resetToken: string;
+  }): Promise<AuthPayload> => {
+    const rawId = args.identifier.trim();
+    const identifier = rawId.includes("@")
+      ? rawId
+      : normalizePhone(rawId) || rawId;
+    const payload = await requestJson("/auth/reset-password", {
+      method: "POST",
+      headers: {
+        "x-reset-token": args.resetToken,
+      },
+      body: JSON.stringify({
+        identifier,
+        newPassword: args.newPassword,
+        resetToken: args.resetToken,
+      }),
+    });
+    const data = getResponseData(payload);
+    const user = isObject(data?.user) ? data.user : data;
+    const token = data?.token || user?.token;
+    if (!token) throw new Error("Token missing in password reset response");
+    return { user, token };
   },
 
   getMyProfile: async (token: string): Promise<UserProfile> => {

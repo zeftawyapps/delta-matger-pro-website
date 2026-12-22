@@ -7,10 +7,11 @@ import { useApp } from "@/context/AppContext";
 import Navbar from "@/components/Navbar/Navbar";
 import Footer from "@/components/Footer/Footer";
 import ProductReviews from "@/components/store/ProductReviews";
+import ProductGrid from "@/components/store/ProductGrid";
 import { formatPrice } from "@/utils/currency";
 import { isHtml } from "@/utils/html";
 import { getFullImageUrl } from "@/services/api";
-import { Product, ProductVariant, ProductVariantOption, ProductPriceOption } from "@/types";
+import { Product, ProductAddon, ProductVariant, ProductVariantOption, ProductPriceOption, SelectedAddonItem } from "@/types";
 import styles from "./ProductPage.module.css";
 
 // Helper to extract localized text
@@ -74,14 +75,17 @@ interface SelectedVariantState {
 export default function ProductContent() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
-  const { addToCart, lang, t, products, productCategories, organizationPolicy } = useApp();
+  const { addToCart, lang, t, config, products, productCategories, organizationPolicy } = useApp();
 
   // Find the active product from context list
   const product = products.find((p) => String(p.id) === String(id));
 
   // State controls
   const [activeImg, setActiveImg] = useState("");
+  const [isGalleryPaused, setIsGalleryPaused] = useState(false);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, SelectedVariantState>>({});
+  const [selectedAddons, setSelectedAddons] = useState<Record<string, SelectedAddonItem[]>>({});
+  const [addonError, setAddonError] = useState("");
   const [selectedPriceOption, setSelectedPriceOption] = useState<ProductPriceOption | null>(null);
   const [qty, setQty] = useState(1);
   const [activeTab, setActiveTab] = useState("desc");
@@ -124,6 +128,73 @@ export default function ProductContent() {
     return legacyVariants;
   }, [product]);
 
+  // Normalize product addons (supports grouped { name, isMultiSelect, isRequired, options } and flat items)
+  const addonsList = useMemo(() => {
+    if (!product) return [] as Array<{
+      key: string;
+      groupName: string;
+      isMultiSelect: boolean;
+      isRequired: boolean;
+      options: { key: string; addonId?: string; label: string; price: number }[];
+    }>;
+
+    const rawAddons: ProductAddon[] =
+      (Array.isArray(product.addons) && product.addons.length > 0
+        ? product.addons
+        : Array.isArray(product.additionalData?.addons)
+        ? product.additionalData!.addons
+        : []) || [];
+
+    if (rawAddons.length === 0) return [];
+
+    const grouped: Array<{
+      key: string;
+      groupName: string;
+      isMultiSelect: boolean;
+      isRequired: boolean;
+      options: { key: string; addonId?: string; label: string; price: number }[];
+    }> = [];
+
+    const flatOptions: { key: string; addonId?: string; label: string; price: number }[] = [];
+
+    rawAddons.forEach((addon, idx) => {
+      const gName = getLoc(addon.name, lang) || getLoc(addon.name, "ar") || (lang === "ar" ? "إضافات" : "Add-ons");
+      if (Array.isArray(addon.options) && addon.options.length > 0) {
+        grouped.push({
+          key: `group_${idx}`,
+          groupName: gName,
+          isMultiSelect: addon.isMultiSelect !== false,
+          isRequired: addon.isRequired === true,
+          options: addon.options.map((opt, optIdx) => ({
+            key: opt.addonId || opt.id || `${idx}_${optIdx}`,
+            addonId: opt.addonId || opt.id,
+            label: getLoc(opt.name, lang) || getLoc(opt.name, "ar") || "",
+            price: Number(opt.price) || 0,
+          })),
+        });
+      } else {
+        flatOptions.push({
+          key: addon.addonId || addon.id || `flat_${idx}`,
+          addonId: addon.addonId || addon.id,
+          label: gName,
+          price: Number(addon.price) || 0,
+        });
+      }
+    });
+
+    if (flatOptions.length > 0) {
+      grouped.push({
+        key: "flat_addons",
+        groupName: lang === "ar" ? "إضافات اختيارية" : "Optional Add-ons",
+        isMultiSelect: true,
+        isRequired: false,
+        options: flatOptions,
+      });
+    }
+
+    return grouped;
+  }, [product, lang]);
+
   // Sync initial selections on mount or product change
   useEffect(() => {
     if (product) {
@@ -160,6 +231,24 @@ export default function ProductContent() {
 
       setSelectedVariants(initVariants);
       setActiveImg(initialImg);
+
+      // Initialize required addons with their first option
+      const initAddons: Record<string, SelectedAddonItem[]> = {};
+      addonsList.forEach((grp) => {
+        if (grp.isRequired && grp.options.length > 0) {
+          const first = grp.options[0];
+          initAddons[grp.key] = [
+            {
+              groupName: grp.groupName,
+              addonId: first.addonId,
+              name: first.label,
+              price: first.price,
+            },
+          ];
+        }
+      });
+      setSelectedAddons(initAddons);
+      setAddonError("");
 
       // Price options initialization
       if (product.priceOptions && product.priceOptions.length > 0) {
@@ -227,6 +316,44 @@ export default function ProductContent() {
     return list;
   }, [product, lang, catLabel, variantsList]);
 
+  const rawMainImg = product
+    ? product.imageUrl || (product as any).image || product.imageUrls?.[0] || ""
+    : "";
+  const mainImgUrl = rawMainImg ? getFullImageUrl(rawMainImg) : "";
+
+  const gallery = useMemo(() => {
+    if (!product) return [];
+    const list: string[] = [];
+    const sourceImages = [
+      ...(Array.isArray(product.imageUrls) ? product.imageUrls : []),
+      ...(Array.isArray(product.images) ? product.images : []),
+    ];
+
+    sourceImages.forEach((img) => {
+      const full = getFullImageUrl(img);
+      if (full && !list.includes(full)) list.push(full);
+    });
+
+    if (mainImgUrl && !list.includes(mainImgUrl)) {
+      list.unshift(mainImgUrl);
+    }
+    return list;
+  }, [product, mainImgUrl]);
+
+  // Auto-cycle through multiple product images when not hovered
+  useEffect(() => {
+    if (gallery.length <= 1 || isGalleryPaused) return;
+    const timer = setInterval(() => {
+      setActiveImg((prev) => {
+        const current = prev || gallery[0];
+        const idx = gallery.indexOf(current);
+        const nextIdx = idx >= 0 ? (idx + 1) % gallery.length : 0;
+        return gallery[nextIdx];
+      });
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [gallery, isGalleryPaused]);
+
   if (!product) {
     return (
       <div className={styles.wrapper}>
@@ -246,39 +373,25 @@ export default function ProductContent() {
   const nameStr = getLoc(product.name, lang);
   const descStr = getLoc(product.description || product.additionalData?.description, lang);
   const detailedDesc = getLoc(product.additionalData?.detailedDescription, lang) || descStr;
-  
-  const rawMainImg = product.imageUrl || (product as any).image || product.imageUrls?.[0] || "";
-  const mainImgUrl = getFullImageUrl(rawMainImg);
-  
-  // Gallery collection: main image + gallery + variant images
-  const gallery: string[] = [];
-  const sourceImages = [
-    ...(Array.isArray(product.imageUrls) ? product.imageUrls : []),
-    ...(Array.isArray(product.images) ? product.images : []),
-  ];
-
-  sourceImages.forEach((img) => {
-    const full = getFullImageUrl(img);
-    if (full && !gallery.includes(full)) gallery.push(full);
-  });
-
-  if (mainImgUrl && !gallery.includes(mainImgUrl)) {
-    gallery.unshift(mainImgUrl);
-  }
 
   // Calculate prices with modifiers
   const baseUnitPrice = selectedPriceOption ? selectedPriceOption.price : product.price;
   const baseOldPrice = selectedPriceOption ? selectedPriceOption.oldPrice : product.oldPrice;
   const productDiscount = product.discount;
 
-  // Sum of price modifiers across all selected variants
+  // Sum of price modifiers across all selected variants & addons
   const totalModifiers = Object.values(selectedVariants).reduce(
     (sum, v) => sum + (v.priceModifier || 0),
     0
   );
+  const selectedAddonsFlat: SelectedAddonItem[] = Object.values(selectedAddons).flat();
+  const totalAddonsPrice = selectedAddonsFlat.reduce(
+    (sum, a) => sum + (Number(a.price) || 0),
+    0
+  );
 
-  let activePrice = Math.max(0, baseUnitPrice + totalModifiers);
-  let activeOldPrice = baseOldPrice != null && baseOldPrice > 0 ? Math.max(0, baseOldPrice + totalModifiers) : undefined;
+  let activePrice = Math.max(0, baseUnitPrice + totalModifiers + totalAddonsPrice);
+  let activeOldPrice = baseOldPrice != null && baseOldPrice > 0 ? Math.max(0, baseOldPrice + totalModifiers + totalAddonsPrice) : undefined;
   let discountPercent = 0;
   let hasDiscount = false;
 
@@ -341,7 +454,72 @@ export default function ProductContent() {
       : `${selectedPriceOption.quantity} ${selectedPriceOption.unit || ""}`;
   }
 
+  const handleToggleAddon = (
+    grp: (typeof addonsList)[number],
+    opt: (typeof addonsList)[number]["options"][number]
+  ) => {
+    setAddonError("");
+    setSelectedAddons((prev) => {
+      const current = prev[grp.key] || [];
+      const exists = current.some(
+        (item) => (opt.addonId ? item.addonId === opt.addonId : item.name === opt.label)
+      );
+
+      if (grp.isMultiSelect) {
+        if (exists) {
+          if (grp.isRequired && current.length <= 1) return prev;
+          return {
+            ...prev,
+            [grp.key]: current.filter((item) =>
+              opt.addonId ? item.addonId !== opt.addonId : item.name !== opt.label
+            ),
+          };
+        }
+        return {
+          ...prev,
+          [grp.key]: [
+            ...current,
+            {
+              groupName: grp.groupName,
+              addonId: opt.addonId,
+              name: opt.label,
+              price: opt.price,
+            },
+          ],
+        };
+      }
+
+      // Single select
+      if (exists && !grp.isRequired) {
+        return { ...prev, [grp.key]: [] };
+      }
+      return {
+        ...prev,
+        [grp.key]: [
+          {
+            groupName: grp.groupName,
+            addonId: opt.addonId,
+            name: opt.label,
+            price: opt.price,
+          },
+        ],
+      };
+    });
+  };
+
   const handleAddToCart = () => {
+    const missingRequired = addonsList.find(
+      (grp) => grp.isRequired && (!selectedAddons[grp.key] || selectedAddons[grp.key].length === 0)
+    );
+    if (missingRequired) {
+      setAddonError(
+        lang === "ar"
+          ? `يرجى اختيار ${missingRequired.groupName}`
+          : `Please select ${missingRequired.groupName}`
+      );
+      return;
+    }
+
     const customizedProduct: Product = {
       ...product,
       imageUrl: activeImg || product.imageUrl,
@@ -354,6 +532,7 @@ export default function ProductContent() {
         selectedSize: selectedSize || undefined,
         selectedPriceOptionKey: selectedSize || undefined,
         selectedVariants: selectedVariantsDict,
+        selectedAddons: selectedAddonsFlat.length > 0 ? selectedAddonsFlat : undefined,
       }
     };
     addToCart(customizedProduct, qty);
@@ -363,6 +542,16 @@ export default function ProductContent() {
 
   // Determine if size variants are already handled by `variantsList`
   const hasSizeInVariants = variantsList.some((vg) => isSizeVariantGroup(getLoc(vg.name, 'en')) || isSizeVariantGroup(getLoc(vg.name, 'ar')));
+
+  // Related products from the same category
+  const relatedProducts = products
+    .filter(
+      (p) =>
+        String(p.id) !== String(product.id) &&
+        Boolean(product.categoryId) &&
+        String(p.categoryId) === String(product.categoryId)
+    )
+    .slice(0, 4);
 
   return (
     <div className={styles.wrapper}>
@@ -382,13 +571,18 @@ export default function ProductContent() {
         <div className={styles.productHero}>
           {/* Photo Gallery Column */}
           <div className={styles.galleryCol}>
-            <div className={`${styles.mainImgWrapper} glassCard`}>
+            <div
+              className={`${styles.mainImgWrapper} glassCard`}
+              onMouseEnter={() => setIsGalleryPaused(true)}
+              onMouseLeave={() => setIsGalleryPaused(false)}
+            >
               {hasDiscount && discountPercent > 0 && (
                 <span className={styles.imgDiscountBadge}>
                   -{discountPercent}%
                 </span>
               )}
               <img
+                key={activeImg || mainImgUrl || (gallery.length > 0 ? gallery[0] : "")}
                 src={activeImg || mainImgUrl || (gallery.length > 0 ? gallery[0] : "")}
                 alt={nameStr}
                 className={styles.mainImg}
@@ -398,6 +592,47 @@ export default function ProductContent() {
                   }
                 }}
               />
+              {gallery.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label={lang === "ar" ? "الصورة السابقة" : "Previous image"}
+                    className={`${styles.galleryNavBtn} ${styles.galleryNavPrev}`}
+                    onClick={() => {
+                      const current = activeImg || gallery[0];
+                      const idx = gallery.indexOf(current);
+                      const prevIdx = idx <= 0 ? gallery.length - 1 : idx - 1;
+                      setActiveImg(gallery[prevIdx]);
+                    }}
+                  >
+                    {lang === "ar" ? "›" : "‹"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={lang === "ar" ? "الصورة التالية" : "Next image"}
+                    className={`${styles.galleryNavBtn} ${styles.galleryNavNext}`}
+                    onClick={() => {
+                      const current = activeImg || gallery[0];
+                      const idx = gallery.indexOf(current);
+                      const nextIdx = (idx + 1) % gallery.length;
+                      setActiveImg(gallery[nextIdx]);
+                    }}
+                  >
+                    {lang === "ar" ? "‹" : "›"}
+                  </button>
+                  <div className={styles.galleryDots}>
+                    {gallery.map((img, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        aria-label={`${idx + 1}`}
+                        onClick={() => setActiveImg(img)}
+                        className={`${styles.galleryDot} ${(activeImg || gallery[0]) === img ? styles.galleryDotActive : ""}`}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
             {gallery.length > 1 && (
               <div className={styles.thumbnailsRow}>
@@ -550,6 +785,55 @@ export default function ProductContent() {
               </div>
             )}
 
+            {/* Product Addons */}
+            {addonsList.length > 0 &&
+              addonsList.map((grp) => {
+                const groupSelections = selectedAddons[grp.key] || [];
+                return (
+                  <div key={grp.key} className={styles.selectorGroup}>
+                    <label className={styles.selectorLabel}>
+                      {grp.groupName}
+                      {grp.isRequired && (
+                        <span style={{ color: "var(--color-error, #ef4444)", marginInlineStart: "0.25rem" }}>*</span>
+                      )}
+                      {grp.isMultiSelect && (
+                        <span style={{ fontSize: "0.78rem", opacity: 0.65, marginInlineStart: "0.4rem", fontWeight: 400 }}>
+                          ({lang === "ar" ? "متعدد الاختيار" : "Multi-select"})
+                        </span>
+                      )}
+                    </label>
+                    <div className={styles.sizesRow}>
+                      {grp.options.map((opt) => {
+                        const isSelected = groupSelections.some((item) =>
+                          opt.addonId ? item.addonId === opt.addonId : item.name === opt.label
+                        );
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => handleToggleAddon(grp, opt)}
+                            className={`${styles.sizeChip} ${isSelected ? styles.activeSizeChip : ""}`}
+                          >
+                            <span>{opt.label}</span>
+                            {opt.price > 0 && (
+                              <span className={styles.chipModifier}>
+                                +{formatPrice(opt.price, organizationPolicy?.logistics?.currency, lang)}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+
+            {addonError && (
+              <p className="inlineErrorBanner" style={{ margin: "0.25rem 0" }}>
+                ⚠️ {addonError}
+              </p>
+            )}
+
             {/* Quantity Controller & Add to Cart */}
             <div className={styles.purchaseActionRow}>
               <div className={styles.qtyBox}>
@@ -650,6 +934,26 @@ export default function ProductContent() {
             )}
           </div>
         </div>
+
+        {/* Related Products from Same Category */}
+        {relatedProducts.length > 0 && (
+          <section className={styles.relatedSection}>
+            <div className={styles.relatedHeader}>
+              <h2 className={styles.relatedTitle}>
+                {lang === "ar" ? "منتجات مرتبطة" : "Related Products"}
+              </h2>
+              {product.categoryId && (
+                <Link
+                  href={`/store?category=${encodeURIComponent(String(product.categoryId))}`}
+                  className={styles.relatedViewAll}
+                >
+                  {lang === "ar" ? "عرض الكل ←" : "View All →"}
+                </Link>
+              )}
+            </div>
+            <ProductGrid products={relatedProducts} columns={4} />
+          </section>
+        )}
       </main>
 
       <Footer />

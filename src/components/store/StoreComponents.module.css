@@ -217,16 +217,19 @@
 .catOverlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 10%, rgba(0, 0, 0, 0.1) 80%);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0.05) 100%);
   display: flex;
   align-items: flex-end;
   padding: 1.25rem;
 }
 
-.catOverlay h3 {
-  color: #fff;
-  font-size: 1.1rem;
+.catOverlay h3,
+.catOverlay span {
+  color: #ffffff;
+  font-size: 1.05rem;
   font-weight: 700;
+  line-height: 1.3;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 
 .activeCategoryCard {
@@ -319,7 +322,7 @@
   border: 1px solid var(--border);
   border-radius: var(--card-radius, var(--radius-md, 18px)) !important;
   overflow: hidden;
-  box-shadow: var(--card-shadow, 0 4px 20px -2px var(--shadow));
+  box-shadow: var(--card-shadow, 0 6px 20px -2px rgba(0, 0, 0, 0.08));
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease;
   height: 100%;
   position: relative;
@@ -327,8 +330,183 @@
 
 .productCard:hover {
   transform: translateY(var(--card-hover-elevation, -6px));
-  box-shadow: var(--card-hover-shadow, var(--card-shadow, 0 16px 36px -6px var(--shadow)), 0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent));
+  box-shadow: var(--card-hover-shadow, var(--card-shadow, 0 14px 32px -4px rgba(0, 0, 0, 0.14))), 0 0 0 1px color-mix(in srgb, var(--primary) 25%, transparent);
   border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+}
+
+.productCardNoCard {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.productCardNoCard:hover {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.productCardNoCard .productImgWrapper {
+  border-radius: var(--card-radius, var(--radius-md, 18px));
+  overflow: hidden;
+}
+
+/* Clean Outlined (SleepNice-inspired) Product Card */
+.productCardCleanOutlined .productImgWrapper {
+  border-radius: var(--card-radius, 12px);
+}
+
+.cleanRatingPill {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-start: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1f2937;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  z-index: 2;
+}
+
+.cleanBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0.75rem 0.4rem 0.35rem;
+  gap: 0.35rem;
+  flex: 1;
+}
+
+.cleanTitle {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--fg);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+}
+
+.cleanSubtitle {
+  font-size: 0.8rem;
+  color: var(--fg);
+  opacity: 0.65;
+  margin: 0;
+}
+
+.cleanPriceRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.15rem 0 0.4rem;
+}
+
+.cleanCurrentPrice {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #dc2626;
+}
+
+.cleanOldPrice {
+  font-size: 0.84rem;
+  color: var(--fg);
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.cleanOutlinedAddBtn {
+  width: 100%;
+  margin-top: auto;
+  padding: 0.55rem 0.85rem;
+  border-radius: 8px;
+  border: 1.5px solid var(--fg);
+  background: transparent;
+  color: var(--fg);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.cleanOutlinedAddBtn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.cleanOutlinedAddBtn.added {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
+/* Overlay Card Layout */
+.productCardOverlay {
+  position: relative;
+  min-height: 290px;
+}
+
+.overlayBody {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 2.2rem 0.9rem 0.9rem;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.4) 65%, transparent 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  z-index: 2;
+}
+
+.overlayBody .productTitle {
+  color: #ffffff;
+  margin: 0;
+}
+
+.overlayBody .productPrice {
+  color: #ffffff;
+}
+
+/* Compact Quick Add Layout */
+.compactQuickAddBtn {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.15s ease;
+}
+
+.compactQuickAddBtn:hover {
+  opacity: 0.92;
+}
+
+.compactQuickAddBtn.added {
+  background: #16a34a;
 }
 
 .productLink {
@@ -878,6 +1056,29 @@
 .trustCard p {
   font-size: 0.8rem;
   opacity: 0.6;
+}
+
+.trustItemMinimal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.trustItemMinimal h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.15rem;
+}
+
+.trustItemMinimal p {
+  font-size: 0.82rem;
+  opacity: 0.7;
 }
 
 .sectionHeader {

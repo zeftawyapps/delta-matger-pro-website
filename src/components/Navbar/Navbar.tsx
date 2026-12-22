@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
+import { useUIStore } from "@/stores/useUIStore";
 import { useCartSummary } from "@/hooks/useCartSummary";
 import FeedbackModal from "../FeedbackModal/FeedbackModal";
 import CartDrawer from "../features/cart/CartDrawer";
@@ -35,6 +36,8 @@ export default function Navbar() {
   } = useApp();
 
   const { cartCount } = useCartSummary();
+  const showFloatingWhatsapp = useUIStore((s) => s.showFloatingWhatsapp);
+  const toggleFloatingWhatsapp = useUIStore((s) => s.toggleFloatingWhatsapp);
 
   const pathname = usePathname();
   const router = useRouter();
@@ -553,6 +556,26 @@ export default function Navbar() {
               >
                 {theme === "light" ? "🌙" : "☀️"} {theme === "light" ? t.dark : t.light}
               </button>
+              <button
+                type="button"
+                onClick={toggleFloatingWhatsapp}
+                className={styles.dropdownActionBtn}
+                style={{ justifyContent: "space-between", width: "100%" }}
+              >
+                <span>💬 {lang === "ar" ? "زر الواتساب" : "WhatsApp"}</span>
+                <span
+                  style={{
+                    fontSize: "0.72rem",
+                    fontWeight: 700,
+                    padding: "0.15rem 0.5rem",
+                    borderRadius: "999px",
+                    background: showFloatingWhatsapp ? "#25D366" : "var(--border)",
+                    color: showFloatingWhatsapp ? "#fff" : "var(--fg)",
+                  }}
+                >
+                  {showFloatingWhatsapp ? (lang === "ar" ? "مفعل" : "ON") : (lang === "ar" ? "مخفي" : "OFF")}
+                </span>
+              </button>
             </div>
 
 
@@ -606,14 +629,14 @@ export default function Navbar() {
 
       {/* Cart Button (hidden in Blog mode or when disabled via navbarAdvanced.showCart) */}
       {appMode !== "blog" && navAdv?.showCart !== false && (
-        <button
-          onClick={() => setCartOpen(!cartOpen)}
+        <Link
+          href="/cart"
           className={`${styles.actionButton} ${styles.cartButton}`}
           aria-label="Open Shopping Cart"
         >
           🛒
           {cartCount > 0 && <span className={styles.cartCount}>{cartCount}</span>}
-        </button>
+        </Link>
       )}
 
       {/* Hamburger Button: Always toggles the unified Side Menu Drawer on mobile */}

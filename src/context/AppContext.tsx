@@ -263,6 +263,11 @@ export function useApp() {
       auth.loginWithPhone(phone, password, catalog.config?.id),
     signupWithPhone: (name: string, phone: string, password: string) =>
       auth.signupWithPhone(name, phone, password, catalog.config?.id),
+    completePasswordReset: (args: {
+      identifier: string;
+      newPassword: string;
+      resetToken: string;
+    }) => auth.completePasswordReset({ ...args, orgId: catalog.config?.id }),
     logout: auth.logout,
     refreshProfile: auth.refreshProfile,
     updateProfile: auth.updateProfile,

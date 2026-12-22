@@ -1,0 +1,46 @@
+.floatingWhatsapp {
+  position: fixed;
+  bottom: calc(1.25rem + var(--safe-area-bottom, 0px));
+  inset-inline-end: 1.25rem;
+  z-index: 95;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 20px rgba(37, 211, 102, 0.42);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease;
+  text-decoration: none;
+}
+
+.floatingWhatsapp:hover {
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 10px 26px rgba(37, 211, 102, 0.52);
+}
+
+.floatingWhatsapp:active {
+  transform: scale(0.96);
+}
+
+.floatingWhatsapp svg {
+  width: 28px;
+  height: 28px;
+  fill: currentColor;
+}
+
+@media (max-width: 640px) {
+  .floatingWhatsapp {
+    width: 48px;
+    height: 48px;
+    bottom: calc(1rem + var(--safe-area-bottom, 0px));
+    inset-inline-end: 1rem;
+  }
+
+  .floatingWhatsapp svg {
+    width: 24px;
+    height: 24px;
+  }
+}
