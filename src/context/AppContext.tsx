@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { api } from "@/services/api";
 import clientConfig from "@/config/clientConfig.json";
 import { applyTheme, DEFAULT_DESIGN_LANGUAGE } from "@/utils/theme";
-import { initCampaignTracker } from "@/utils/campaignTracker";
+import { initCampaignTracker, trackInteractionClick } from "@/utils/campaignTracker";
 import { translations, TranslationSet } from "@/constants/translations";
 import {
   useCartStore,
@@ -52,15 +52,39 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
   const setLang = useUIStore((s) => s.setLang);
   const setAppModeDirect = useUIStore((s) => s.setAppModeDirect);
 
-  // Track campaign parameters whenever route changes
+  // Track campaign parameters whenever route changes — wait until config.id is resolved
+  // so visits are stored under the canonical organizationId (not defaultOrgName)
   useEffect(() => {
-    initCampaignTracker(clientConfig.baseUrl);
-  }, [pathname]);
+    if (!config?.id) return;
+    initCampaignTracker(clientConfig.baseUrl, config.id);
+  }, [pathname, config?.id]);
+
+  // Track WhatsApp & direct CTA interactions across all sections in production
+  useEffect(() => {
+    const handleWhatsAppClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") || "";
+      if (/wa\.me|whatsapp\.com|whatsapp:/i.test(href)) {
+        const sectionEl = anchor.closest("[id]") as HTMLElement | null;
+        trackInteractionClick(clientConfig.baseUrl, {
+          eventType: "interaction",
+          action: "whatsapp_click",
+          section: sectionEl?.id || undefined,
+          label: (anchor.textContent || anchor.getAttribute("aria-label") || "whatsapp").trim().slice(0, 80),
+          targetUrl: href,
+          organizationId: config?.id || clientConfig.defaultOrgName,
+        });
+      }
+    };
+    document.addEventListener("click", handleWhatsAppClick, true);
+    return () => document.removeEventListener("click", handleWhatsAppClick, true);
+  }, [config?.id]);
 
   // Bootstrap setup data on mount
   useEffect(() => {
     async function loadData() {
-      initCampaignTracker(clientConfig.baseUrl);
       setLoading(true);
 
       try {
@@ -68,16 +92,12 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
         const savedLang = localStorage.getItem("lang") as "ar" | "en" | null;
         const savedMode = localStorage.getItem("appMode") as AppMode | null;
 
-        if (savedTheme) {
+        if (savedTheme === "dark" || savedTheme === "light") {
           setTheme(savedTheme);
           document.documentElement.setAttribute("data-theme", savedTheme);
         } else {
-          const isSystemDark = window.matchMedia(
-            "(prefers-color-scheme: dark)"
-          ).matches;
-          const initialTheme = isSystemDark ? "dark" : "light";
-          setTheme(initialTheme);
-          document.documentElement.setAttribute("data-theme", initialTheme);
+          setTheme("light");
+          document.documentElement.setAttribute("data-theme", "light");
         }
 
         if (savedLang) {
@@ -189,7 +209,8 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
         config.themes,
         theme === "dark",
         config.website?.themePreset,
-        config.website?.designLanguage || DEFAULT_DESIGN_LANGUAGE
+        config.website?.designLanguage || DEFAULT_DESIGN_LANGUAGE,
+        config.website?.backgroundPattern || "none"
       );
     }
   }, [config, theme]);

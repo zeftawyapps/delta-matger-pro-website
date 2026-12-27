@@ -19,7 +19,12 @@ function resolveWhatsappUrl(raw?: string): string {
   if (value.includes("wa.me") || value.includes("whatsapp.com")) {
     return `https://${value.replace(/^https?:\/\//, "")}`;
   }
-  const cleanPhone = value.replace(/\D/g, "");
+  let cleanPhone = value.replace(/\D/g, "");
+  if (cleanPhone.startsWith("01") && cleanPhone.length === 11) {
+    cleanPhone = "2" + cleanPhone;
+  } else if (cleanPhone.startsWith("05") && cleanPhone.length === 10) {
+    cleanPhone = "966" + cleanPhone.slice(1);
+  }
   return cleanPhone ? `https://wa.me/${cleanPhone}` : "";
 }
 
@@ -42,9 +47,9 @@ export default function FloatingWhatsApp() {
   const rawWhatsapp =
     config?.website?.floatingWhatsappNumber ||
     config?.website?.socialMedia?.whatsapp ||
+    config?.website?.footer?.phone ||
     config?.socialMedia?.whatsapp ||
     (clientConfig as any)?.socialMedia?.whatsapp ||
-    config?.website?.footer?.phone ||
     (clientConfig as any)?.footer?.phone ||
     "";
 

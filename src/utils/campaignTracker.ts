@@ -2,6 +2,8 @@
  * Campaign & Marketing Attribution Tracker for Next.js Matger Website
  */
 
+import clientConfig from '@/config/clientConfig.json';
+
 export interface CampaignAttribution {
   campaignId?: string;
   utmSource?: string;
@@ -15,6 +17,15 @@ export interface CampaignAttribution {
 }
 
 const STORAGE_KEY = 'matger_campaign_attribution';
+
+export function isProdTrackingAllowed(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local')) {
+    return false;
+  }
+  return clientConfig?.env === 'prod';
+}
 
 export function isExternalReferrer(referrer: string): boolean {
   if (!referrer) return false;
@@ -53,7 +64,7 @@ export function detectSocialPlatform(referrer: string, utmSource?: string): stri
   return source || (ref ? 'external_referrer' : 'direct');
 }
 
-export function initCampaignTracker(baseUrl?: string): CampaignAttribution | null {
+export function initCampaignTracker(baseUrl?: string, organizationId?: string): CampaignAttribution | null {
   if (typeof window === 'undefined') return null;
 
   try {
@@ -77,68 +88,151 @@ export function initCampaignTracker(baseUrl?: string): CampaignAttribution | nul
     const hasNewCampaignParams = !!(campaignId || utmCampaign || utmSource || hasClickId);
     const existing = getCampaignAttribution();
 
-    // If there are explicit campaign params or an external referrer, capture or update attribution
-    if (hasNewCampaignParams || external) {
-      const platform = detectSocialPlatform(external ? rawReferrer : '', utmSource);
+    let attribution: CampaignAttribution | null = existing;
+
+    if (hasNewCampaignParams || external || !existing) {
+      const platform =
+        hasNewCampaignParams || external
+          ? detectSocialPlatform(external ? rawReferrer : '', utmSource)
+          : 'direct';
 
       const effectiveCampaignId = campaignId || existing?.campaignId;
       const effectiveUtmCampaign = utmCampaign || existing?.utmCampaign;
-      const effectiveUtmSource = utmSource || (platform !== 'direct' && platform !== 'external_referrer' ? platform : existing?.utmSource);
+      const effectiveUtmSource =
+        utmSource ||
+        (platform !== 'direct' && platform !== 'external_referrer'
+          ? platform
+          : existing?.utmSource || 'direct');
       const effectiveUtmMedium = utmMedium || existing?.utmMedium;
 
-      const attribution: CampaignAttribution = {
+      attribution = {
         campaignId: effectiveCampaignId,
         utmSource: effectiveUtmSource,
         utmMedium: effectiveUtmMedium,
         utmCampaign: effectiveUtmCampaign,
         utmContent: utmContent || existing?.utmContent,
-        platform: platform,
+        platform,
         channel: 'website',
         referrer: external ? rawReferrer : existing?.referrer,
         timestamp: Date.now(),
       };
 
-      // Persist across session and local storage
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(attribution));
       localStorage.setItem(STORAGE_KEY, JSON.stringify(attribution));
+    }
 
-      // Call backend track-click if campaignId or platform is present (deduped per session)
-      const targetCampaignKey = effectiveCampaignId || effectiveUtmCampaign;
-      const sessionTrackKey = `matger_tracked_${targetCampaignKey || platform}`;
+    // Track visit in backend only in production environment
+    if (attribution && baseUrl && isProdTrackingAllowed()) {
+      const isCampaignVisit = Boolean(
+        attribution.campaignId ||
+          attribution.utmCampaign ||
+          (attribution.platform && attribution.platform !== 'direct')
+      );
+      const targetCampaignKey = isCampaignVisit
+        ? attribution.campaignId || attribution.utmCampaign || attribution.platform || 'campaign'
+        : 'direct_visit';
+      const sessionTrackKey = `matger_tracked_${targetCampaignKey}`;
       const alreadyTrackedInSession = sessionStorage.getItem(sessionTrackKey);
 
-      if (!alreadyTrackedInSession && baseUrl && (effectiveCampaignId || effectiveUtmSource || platform)) {
+      if (!alreadyTrackedInSession) {
         sessionStorage.setItem(sessionTrackKey, 'true');
         const cleanBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
-        const isUnique = !localStorage.getItem(`matger_unique_${targetCampaignKey || 'campaign'}`);
+        const isUnique = !localStorage.getItem(`matger_unique_${targetCampaignKey}`);
 
-        fetch(`${cleanBase}/campaigns/track-click`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            campaignId: effectiveCampaignId,
-            utmSource: effectiveUtmSource || platform,
-            platform,
-            channel: 'website',
-            isUnique,
-          }),
-        }).catch((err) => {
-          console.warn('[CampaignTracker] track-click failed silently:', err);
-        });
-
-        if (targetCampaignKey) {
-          localStorage.setItem(`matger_unique_${targetCampaignKey}`, 'true');
+        if (isCampaignVisit) {
+          fetch(`${cleanBase}/campaigns/track-click`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: JSON.stringify({
+              organizationId: organizationId || clientConfig?.defaultOrgName,
+              campaignId: attribution.campaignId,
+              utmSource: attribution.utmSource || attribution.platform,
+              platform: attribution.platform,
+              channel: 'website',
+              isUnique,
+            }),
+          }).catch((err) => {
+            console.warn('[CampaignTracker] track-click failed silently:', err);
+          });
+        } else {
+          fetch(`${cleanBase}/analytics/track-visit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: JSON.stringify({
+              organizationId: organizationId || clientConfig?.defaultOrgName,
+              platform: 'direct',
+              channel: 'website',
+              pageUrl: window.location.pathname,
+              isUnique,
+            }),
+          }).catch((err) => {
+            console.warn('[CampaignTracker] analytics/track-visit failed silently:', err);
+          });
         }
-      }
 
-      return attribution;
+        localStorage.setItem(`matger_unique_${targetCampaignKey}`, 'true');
+      }
     }
+
+    return attribution;
   } catch (e) {
     console.warn('[CampaignTracker] initialization error:', e);
   }
 
-  // Return already-established session attribution if present
   return getCampaignAttribution();
+}
+
+export function trackInteractionClick(
+  baseUrl?: string,
+  details?: {
+    eventType?: string;
+    action?: string;
+    section?: string;
+    label?: string;
+    targetUrl?: string;
+    organizationId?: string;
+  }
+): void {
+  if (typeof window === 'undefined' || !baseUrl || !isProdTrackingAllowed()) return;
+
+  try {
+    const attribution = getCampaignAttribution();
+    const cleanBase = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+    const isCampaignUser = Boolean(
+      attribution?.campaignId ||
+        attribution?.utmCampaign ||
+        (attribution?.platform && attribution.platform !== 'direct')
+    );
+    const endpoint = isCampaignUser
+      ? `${cleanBase}/campaigns/track-click`
+      : `${cleanBase}/analytics/track-visit`;
+
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        organizationId: details?.organizationId || clientConfig?.defaultOrgName,
+        campaignId: attribution?.campaignId,
+        utmSource: attribution?.utmSource || attribution?.platform || 'direct',
+        platform: attribution?.platform || 'direct',
+        channel: 'website',
+        eventType: details?.eventType || 'interaction',
+        action: details?.action || 'whatsapp_click',
+        section: details?.section,
+        label: details?.label,
+        targetUrl: details?.targetUrl,
+        pageUrl: window.location.pathname,
+        isUnique: false,
+      }),
+    }).catch((err) => {
+      console.warn('[CampaignTracker] interaction track failed silently:', err);
+    });
+  } catch (e) {
+    console.warn('[CampaignTracker] interaction track error:', e);
+  }
 }
 
 export function getCampaignAttribution(): CampaignAttribution | null {

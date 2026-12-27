@@ -503,6 +503,7 @@ export default function Navbar() {
         {toolsOpen && (
           <div className={`${styles.toolsDropdown} glassCard`}>
             {/* User Account Section */}
+            {navAdv?.showAuth !== false && (
             <div className={styles.dropdownSection}>
               {currentUser ? (
                 <div className={styles.userDropdownMenu} style={{ gap: "0.4rem" }}>
@@ -541,21 +542,26 @@ export default function Navbar() {
                 </button>
               )}
             </div>
+            )}
 
             {/* Language & Theme Section */}
             <div className={styles.dropdownSection}>
+              {navAdv?.showLanguageSwitch !== false && (
               <button
                 onClick={() => { changeLanguage(lang === "ar" ? "en" : "ar"); setToolsOpen(false); }}
                 className={styles.dropdownActionBtn}
               >
                 🌐 {lang === "ar" ? "English" : "العربية"}
               </button>
+              )}
+              {navAdv?.showThemeToggle !== false && (
               <button
                 onClick={() => { toggleTheme(); setToolsOpen(false); }}
                 className={styles.dropdownActionBtn}
               >
                 {theme === "light" ? "🌙" : "☀️"} {theme === "light" ? t.dark : t.light}
               </button>
+              )}
               <button
                 type="button"
                 onClick={toggleFloatingWhatsapp}
@@ -1178,7 +1184,7 @@ export default function Navbar() {
                   {lang === "ar" ? "الإعدادات والحساب" : "Settings & Account"}
                 </span>
 
-                {currentUser ? (
+                {navAdv?.showAuth !== false && (currentUser ? (
                   <div className={styles.sidebarUserBox}>
                     <div className={styles.sidebarUserInfo}>
                       <span>👤</span>
@@ -1214,9 +1220,10 @@ export default function Navbar() {
                   >
                     👤 {t.login}
                   </button>
-                )}
+                ))}
 
                 {/* Language Switch */}
+                {navAdv?.showLanguageSwitch !== false && (
                 <button
                   onClick={() => {
                     changeLanguage(lang === "ar" ? "en" : "ar");
@@ -1226,8 +1233,10 @@ export default function Navbar() {
                 >
                   🌐 {lang === "ar" ? "English" : "العربية"}
                 </button>
+                )}
 
                 {/* Theme Switch */}
+                {navAdv?.showThemeToggle !== false && (
                 <button
                   onClick={() => {
                     toggleTheme();
@@ -1236,6 +1245,7 @@ export default function Navbar() {
                 >
                   {theme === "light" ? "🌙" : "☀️"} {theme === "light" ? (lang === "ar" ? "الوضع الداكن" : "Dark Mode") : (lang === "ar" ? "الوضع الفاتح" : "Light Mode")}
                 </button>
+                )}
 
                 {/* Direct WhatsApp */}
                 {(navAdv?.directWhatsApp?.show || config?.socialMedia?.whatsapp) && (

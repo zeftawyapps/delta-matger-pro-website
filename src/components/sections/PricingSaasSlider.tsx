@@ -28,9 +28,10 @@ export default function PricingSaasSlider({
   const plans = Array.isArray(config.plans) ? config.plans : [];
   if (plans.length === 0) return null;
 
+  const hasYearlyBadge = config.yearlyDiscountBadge !== "";
   const yearlyDiscountBadge =
     resolveLocalizedText(config.yearlyDiscountBadge, lang) ||
-    (lang === "ar" ? "وفر 20% 🎁" : "Save 20% 🎁");
+    (hasYearlyBadge ? (lang === "ar" ? "وفر 20% 🎁" : "Save 20% 🎁") : "");
 
   return (
     <section className={`${styles.sectionContainer} animateFadeUp`}>
@@ -55,7 +56,9 @@ export default function PricingSaasSlider({
             className={`${styles.periodBtn} ${period === "yearly" ? styles.periodBtnActive : ""}`}
           >
             <span>{lang === "ar" ? "سنوي" : "Yearly"}</span>
-            <span className={styles.discountTag}>{yearlyDiscountBadge}</span>
+            {yearlyDiscountBadge && (
+              <span className={styles.discountTag}>{yearlyDiscountBadge}</span>
+            )}
           </button>
         </div>
       </div>
@@ -67,7 +70,18 @@ export default function PricingSaasSlider({
             period === "yearly"
               ? plan.yearlyPrice ?? plan.price
               : plan.monthlyPrice ?? plan.price;
+          const isNumericPrice = /\d/.test(String(activePrice ?? ""));
+          const periodLabel =
+            period === "yearly"
+              ? (lang === "ar" ? "سنة" : "yr")
+              : (lang === "ar" ? "شهر" : "mo");
           const features = Array.isArray(plan.features) ? plan.features : [];
+          const yearlyExtraFeatures =
+            period === "yearly" && Array.isArray(plan.yearlyFeatures)
+              ? plan.yearlyFeatures
+              : [];
+          const yearlyBonus =
+            period === "yearly" ? resolveLocalizedText(plan.yearlyBonus, lang) : "";
 
           return (
             <div
@@ -84,14 +98,41 @@ export default function PricingSaasSlider({
               <h3 className={storeStyles.pricingName}>{resolveLocalizedText(plan.name, lang)}</h3>
               <div className={storeStyles.pricingPriceRow}>
                 <span className={storeStyles.pricingPrice}>{activePrice}</span>
-                <span className={storeStyles.pricingPeriod}>
-                  /{lang === "ar" ? "شهر" : "mo"}
-                </span>
+                {isNumericPrice && (
+                  <span className={storeStyles.pricingPeriod}>/{periodLabel}</span>
+                )}
               </div>
+              {yearlyBonus && (
+                <div
+                  style={{
+                    textAlign: "center",
+                    fontSize: "0.82rem",
+                    fontWeight: 700,
+                    color: "var(--primary)",
+                    background: "color-mix(in srgb, var(--primary) 10%, transparent)",
+                    border: "1px solid color-mix(in srgb, var(--primary) 25%, transparent)",
+                    borderRadius: "999px",
+                    padding: "0.3rem 0.75rem",
+                    margin: "0 auto",
+                    width: "fit-content",
+                  }}
+                >
+                  {yearlyBonus}
+                </div>
+              )}
               <ul className={storeStyles.pricingFeatures}>
                 {features.map((feat: any, fIdx: number) => (
                   <li key={fIdx}>
                     <span className={storeStyles.pricingCheck}>✓</span>
+                    {resolveLocalizedText(feat, lang)}
+                  </li>
+                ))}
+                {yearlyExtraFeatures.map((feat: any, fIdx: number) => (
+                  <li
+                    key={`yearly-${fIdx}`}
+                    style={{ color: "var(--primary)", fontWeight: 700 }}
+                  >
+                    <span className={storeStyles.pricingCheck}>🎁</span>
                     {resolveLocalizedText(feat, lang)}
                   </li>
                 ))}
