@@ -17,7 +17,7 @@ interface ProductGridProps {
 }
 
 export default function ProductGrid({ products, columns, config }: ProductGridProps) {
-  const { addToCart, t, lang, productCategories, organizationPolicy } = useApp();
+  const { addToCart, t, lang, productCategories, organizationPolicy, tenantHref } = useApp();
   const [addedProductId, setAddedProductId] = useState<string | null>(null);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const cardStyleVars = buildCardStyleProps(config?.cardStyle || config);
@@ -140,7 +140,7 @@ export default function ProductGrid({ products, columns, config }: ProductGridPr
                 .join(" ")}
               style={cardStyleVars as any}
             >
-              <Link href={`/store/${product.id}`} className={styles.productLink}>
+              <Link href={tenantHref(`/store/${product.id}`)} className={styles.productLink}>
                 <div className={styles.productImgWrapper}>
                   {!hasBrokenImg ? (
                     <img

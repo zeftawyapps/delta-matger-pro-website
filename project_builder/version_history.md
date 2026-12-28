@@ -181,3 +181,8 @@
 | 2026-12-25 16:58:13 | **FACTORY1** | `sokon` | 1.16.1 | 15 | `sokon-website` | 🚀 رفع للاستضافة (Firebase Deploy) | ✅ ناجح |
 | 2026-12-25 17:07:41 | **UAT** | `default` | 1.16.1 | 15 | `delta-demo-website-deltastore` | 🚀 رفع للاستضافة (Firebase Deploy) | ✅ ناجح |
 | 2026-12-25 17:07:57 | **UAT** | `shahbandar` | 1.16.1 | 15 | `shahbander-website` | 🚀 رفع للاستضافة (Firebase Deploy) | ✅ ناجح |
+| 2026-12-27 11:31:22 | **FACTORY1** | `default` | 1.16.1 | 15 | `tantest-website` | 🚀 رفع للاستضافة (Firebase Deploy) | ✅ ناجح |
+| 2026-12-27 11:33:57 | **FACTORY1** | `sokon` | 1.16.1 | 15 | `sokon-website` | 🚀 رفع للاستضافة (Firebase Deploy) | ✅ ناجح |
+| 2026-12-28 15:11:40 | **UAT** | `shahbandar` | 1.16.1 | 15 | `shahbander-website` | ⚙️ تهيئة ملفات (Configure Only) | ✅ ناجح |
+| 2026-12-28 15:13:22 | **UAT** | `default` | 1.16.1 | 15 | `delta-demo-website-deltastore` | ⚙️ تهيئة ملفات (Configure Only) | ✅ ناجح |
+| 2026-12-28 15:22:05 | **UAT** | `default` | 1.16.1 | 15 | `delta-demo-website-deltastore` | ⚙️ تهيئة ملفات (Configure Only) | ✅ ناجح |
