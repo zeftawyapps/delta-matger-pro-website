@@ -2,6 +2,7 @@ import { authService } from "./auth.service";
 import { ordersService } from "./orders.service";
 import { locationsService } from "./locations.service";
 import { catalogService } from "./catalog.service";
+import { systemService } from "./system.service";
 
 // Re-export client & URL helpers
 export {
@@ -26,7 +27,8 @@ export {
 } from "@/data/mocks/fallbacks";
 
 // Export domain services directly for modern imports
-export { authService, ordersService, locationsService, catalogService };
+export { authService, ordersService, locationsService, catalogService, systemService };
+export { getLocalBuildIndex } from "./system.service";
 
 // Unified backward-compatible API facade
 export const api = {
@@ -34,4 +36,5 @@ export const api = {
   ...ordersService,
   ...locationsService,
   ...catalogService,
+  ...systemService,
 };

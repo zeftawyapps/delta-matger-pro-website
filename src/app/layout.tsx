@@ -1,5 +1,6 @@
 import "./globals.css";
 import { AppContextProvider } from "@/context/AppContext";
+import StartupVersionGate from "@/components/features/system/StartupVersionGate";
 import { DEFAULT_DESIGN_LANGUAGE } from "@/utils/theme";
 import FloatingWhatsApp from "@/components/common/FloatingWhatsApp";
 import { ReactNode } from "react";
@@ -64,8 +65,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           />
         </head>
         <body suppressHydrationWarning>
-          {children}
-          <FloatingWhatsApp />
+          <StartupVersionGate>
+            {children}
+            <FloatingWhatsApp />
+          </StartupVersionGate>
         </body>
       </html>
     </AppContextProvider>

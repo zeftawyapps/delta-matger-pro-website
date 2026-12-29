@@ -503,6 +503,7 @@ def main():
         f"NEXT_PUBLIC_APP_TITLE={app_title}",
         f"NEXT_PUBLIC_APP_VERSION={app_version}",
         f"NEXT_PUBLIC_APP_BUILD_INDEX={appBuildIndex}",
+        f"NEXT_PUBLIC_BUILD_INDEX={appBuildIndex}",
         f"NEXT_PUBLIC_ENABLE_DEMO_MOCK_DATA={'true' if enable_demo_mock_data else 'false'}",
         f"NEXT_PUBLIC_ACTIVE_CLIENT={client_name}",
         f"NEXT_PUBLIC_ACTIVE_ORG={target_org_id}",
