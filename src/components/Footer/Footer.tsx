@@ -140,7 +140,12 @@ export default function Footer() {
   const facebookUrl = socialConfig?.facebook?.trim() || "";
   const instagramUrl = socialConfig?.instagram?.trim() || "";
   const rawTelegram = socialConfig?.telegram?.trim() || "";
-  const rawWhatsapp = socialConfig?.whatsapp?.trim() || "";
+  const rawWhatsapp =
+    socialConfig?.whatsapp?.trim() ||
+    config?.website?.floatingWhatsappNumber?.trim() ||
+    footerConfig?.phone?.trim() ||
+    config?.socialMedia?.whatsapp?.trim() ||
+    "";
   const twitterUrl = (socialConfig?.twitter || socialConfig?.x)?.trim() || "";
   const youtubeUrl = socialConfig?.youtube?.trim() || "";
   const tiktokUrl = socialConfig?.tiktok?.trim() || "";
@@ -154,7 +159,12 @@ export default function Footer() {
     } else if (rawWhatsapp.includes("wa.me") || rawWhatsapp.includes("whatsapp.com")) {
       whatsappUrl = `https://${rawWhatsapp.replace(/^https?:\/\//, "")}`;
     } else {
-      const cleanPhone = rawWhatsapp.replace(/\D/g, "");
+      let cleanPhone = rawWhatsapp.replace(/\D/g, "");
+      if (cleanPhone.startsWith("01") && cleanPhone.length === 11) {
+        cleanPhone = "2" + cleanPhone;
+      } else if (cleanPhone.startsWith("05") && cleanPhone.length === 10) {
+        cleanPhone = "966" + cleanPhone.slice(1);
+      }
       if (cleanPhone) {
         whatsappUrl = `https://wa.me/${cleanPhone}`;
       }
@@ -183,6 +193,17 @@ export default function Footer() {
 
   const footerLayout = config?.website?.footerLayout ?? 'classic';
   const footerTheme = config?.website?.footerTheme ?? 'solid';
+  const customFooterBg =
+    (config?.website?.customFooterBg || config?.website?.footerBg || '').trim();
+  const customFooterTextColor =
+    (config?.website?.customFooterTextColor || config?.website?.footerTextColor || '').trim();
+  const footerCustomStyle: React.CSSProperties | undefined =
+    footerTheme === 'custom' && (customFooterBg || customFooterTextColor)
+      ? {
+          ...(customFooterBg ? { background: customFooterBg } : {}),
+          ...(customFooterTextColor ? { color: customFooterTextColor } : {}),
+        }
+      : undefined;
 
   const feedbackTitle =
     (config?.footer as any)?.feedbackTitle ||
@@ -190,7 +211,10 @@ export default function Footer() {
     (lang === "ar" ? "الشكاوى والمقترحات" : "Complaints & Suggestions");
 
   return (
-    <footer className={`${styles.footer} ${styles[`layout_${footerLayout}`]} ${styles[`theme_${footerTheme}`]} ${lang === "ar" ? styles.rtl : styles.ltr}`}>
+    <footer
+      className={`${styles.footer} ${styles[`layout_${footerLayout}`]} ${styles[`theme_${footerTheme}`]} ${lang === "ar" ? styles.rtl : styles.ltr}`}
+      style={footerCustomStyle}
+    >
       <div className={styles.container}>
         {/* Column 1: Slogan/Definition */}
         <div className={styles.column}>

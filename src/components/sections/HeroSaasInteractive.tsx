@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { getFullImageUrl, api } from "@/services/api";
 import { getSectionHeaderTexts, resolveLocalizedText } from "@/utils/sectionHelpers";
+import { trackInteractionClick } from "@/utils/campaignTracker";
 import clientConfig from "@/config/clientConfig.json";
 import styles from "./Sections.module.css";
 
@@ -169,6 +170,16 @@ export default function HeroSaasInteractive({
     }
 
     if (finalUrl && finalUrl !== "#") {
+      if (isWaAction || /wa\.me|whatsapp\.com/i.test(finalUrl)) {
+        trackInteractionClick(clientConfig.baseUrl, {
+          eventType: "interaction",
+          action: "whatsapp_click",
+          section: "hero_saas_interactive",
+          label: resolveLocalizedText(quickInput.buttonText, lang) || "whatsapp_quick_input",
+          targetUrl: finalUrl,
+          organizationId: orgConfig?.id || clientConfig.defaultOrgName,
+        });
+      }
       if (isActionExternal || isWaAction) {
         window.open(finalUrl, "_blank", "noopener,noreferrer");
       } else {

@@ -16,6 +16,7 @@ export const ordersService = {
     allowDefaultWorkflow?: boolean;
     calculationMode?: number;
     orderMode?: string;
+    useErp?: boolean;
   }) => {
     const params = new URLSearchParams();
     if (args.workflowSlug) params.set("workflowSlug", args.workflowSlug);
@@ -28,6 +29,7 @@ export const ordersService = {
     );
     params.set("calculationMode", String(args.calculationMode ?? 2));
     if (args.orderMode) params.set("orderMode", args.orderMode);
+    if (args.useErp !== undefined) params.set("useErp", String(args.useErp));
 
     const campaignAttribution = getCampaignAttribution();
     if (campaignAttribution?.campaignId) {

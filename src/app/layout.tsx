@@ -45,14 +45,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                     
                     document.documentElement.setAttribute('data-design', savedDesign);
 
-                    // Apply theme immediately
-                    if (savedTheme) {
+                    // Apply theme immediately (default to light unless user explicitly chose dark)
+                    if (savedTheme === 'dark' || savedTheme === 'light') {
                       document.documentElement.setAttribute('data-theme', savedTheme);
                       var meta = document.querySelector('meta[name="color-scheme"]');
                       if (meta) meta.content = savedTheme;
                     } else {
-                      var isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+                      document.documentElement.setAttribute('data-theme', 'light');
                     }
 
                     // Apply lang & dir immediately

@@ -72,6 +72,7 @@ function HomepageContent() {
     offers,
     loading,
     lang,
+    theme,
     appMode,
     setAppMode,
     searchQuery,
@@ -94,6 +95,7 @@ function HomepageContent() {
 
   const [activeBlogCategory, setActiveBlogCategory] = useState("all");
   const [activeStoreCategory, setActiveStoreCategory] = useState("all");
+  const [aboutImgRatios, setAboutImgRatios] = useState<Record<string, number>>({});
 
   React.useEffect(() => {
     if (categoryParam) {
@@ -243,7 +245,7 @@ function HomepageContent() {
             dividerBottom: section.config?.dividerBottom,
           }
         : undefined);
-    const bgProps = buildSectionBackgroundProps(rawBgConfig, section.config?.backgroundColor);
+    const bgProps = buildSectionBackgroundProps(rawBgConfig, section.config?.backgroundColor, theme === "dark");
 
     // wrapper to apply boxed layout, shadow, and Section Background Rhythm Engine dynamically
     const wrapInLayout = (content: React.ReactNode) => {
@@ -270,6 +272,16 @@ function HomepageContent() {
       const rawPaddingLeft = section.config?.paddingLeft ?? (section as any).paddingLeft ?? rawPaddingX;
       const rawPaddingRight = section.config?.paddingRight ?? (section as any).paddingRight ?? rawPaddingX;
 
+      const formatPadX = (val: number | string) =>
+        typeof val === "number" ? (val > 48 ? `min(${val}px, 14vw)` : `${val}px`) : val;
+
+      const hasExplicitPadY =
+        (rawPaddingTop !== undefined && rawPaddingTop !== null) ||
+        (rawPaddingBottom !== undefined && rawPaddingBottom !== null);
+      const hasExplicitPadX =
+        (rawPaddingLeft !== undefined && rawPaddingLeft !== null) ||
+        (rawPaddingRight !== undefined && rawPaddingRight !== null);
+
       const paddingStyle: React.CSSProperties = {
         ...(rawPaddingTop !== undefined && rawPaddingTop !== null
           ? { paddingTop: typeof rawPaddingTop === "number" ? `${rawPaddingTop}px` : rawPaddingTop }
@@ -278,69 +290,80 @@ function HomepageContent() {
           ? { paddingBottom: typeof rawPaddingBottom === "number" ? `${rawPaddingBottom}px` : rawPaddingBottom }
           : {}),
         ...(rawPaddingLeft !== undefined && rawPaddingLeft !== null
-          ? { paddingLeft: typeof rawPaddingLeft === "number" ? `${rawPaddingLeft}px` : rawPaddingLeft }
+          ? { paddingLeft: formatPadX(rawPaddingLeft) }
           : {}),
         ...(rawPaddingRight !== undefined && rawPaddingRight !== null
-          ? { paddingRight: typeof rawPaddingRight === "number" ? `${rawPaddingRight}px` : rawPaddingRight }
+          ? { paddingRight: formatPadX(rawPaddingRight) }
           : {}),
-      };
+        ...(hasExplicitPadY ? { "--section-padding-y": "0px" } : {}),
+        ...(hasExplicitPadX ? { "--section-padding-x": "0px" } : {}),
+      } as React.CSSProperties;
 
-      const renderedContent = !bgProps.hasActiveBackground ? (
-        inner
-      ) : (
-        <div
-          key={`rhythm-${section.id}`}
-          className={`sectionRhythmWrapper ${bgProps.className}`}
-          style={{
-            ...bgProps.style,
-            ...paddingStyle,
-          }}
-        >
-          {bgProps.dividerTop === "glow_line" && (
-            <div className="sectionDividerGlowLine" style={bgProps.dividerStyle} />
-          )}
-          {bgProps.dividerTop === "gradient_fade" && (
-            <div className="sectionDividerGradientFade" />
-          )}
-          {bgProps.hasGlowOrb && (
-            <div className={`sectionGlowOrb ${orbPosClass}`} style={bgProps.glowStyle} />
-          )}
-          <div className="sectionRhythmInner">{inner}</div>
-          {bgProps.dividerBottom === "glow_line" && (
-            <div className="sectionDividerGlowLine" style={bgProps.dividerStyle} />
-          )}
-          {bgProps.dividerBottom === "gradient_fade" && (
-            <div className="sectionDividerGradientFade" />
-          )}
-        </div>
-      );
-
-      // Section Width, Sizing & 4-Directional Margins Engine (Client Frontend Spec)
       const widthStyle = getSectionWidthStyle(section.config);
       const margins = getSectionMargins(section.config);
+      const animConfig = section.config?.animation || (section as any).animation;
+      const cardStyleVars = buildCardStyleProps(section.config?.cardStyle || section.config);
+
+      if (bgProps.hasActiveBackground) {
+        return (
+          <div
+            key={`rhythm-${section.id}`}
+            className={`sectionRhythmWrapper ${bgProps.className}`}
+            style={{
+              ...bgProps.style,
+              ...paddingStyle,
+              marginTop: margins.marginTop,
+              marginBottom: margins.marginBottom,
+              ...(cardStyleVars as any),
+            }}
+          >
+            {bgProps.dividerTop === "glow_line" && (
+              <div className="sectionDividerGlowLine" style={bgProps.dividerStyle} />
+            )}
+            {bgProps.dividerTop === "gradient_fade" && (
+              <div className="sectionDividerGradientFade" />
+            )}
+            {bgProps.hasGlowOrb && (
+              <div className={`sectionGlowOrb ${orbPosClass}`} style={bgProps.glowStyle} />
+            )}
+            <div
+              className="sectionRhythmInner"
+              style={widthStyle.maxWidth === "100%" ? { maxWidth: "100%" } : undefined}
+            >
+              <ScrollReveal
+                key={`scroll-${section.id}`}
+                animation={animConfig}
+                style={{ width: "100%", boxSizing: "border-box" }}
+              >
+                {inner}
+              </ScrollReveal>
+            </div>
+            {bgProps.dividerBottom === "glow_line" && (
+              <div className="sectionDividerGlowLine" style={bgProps.dividerStyle} />
+            )}
+            {bgProps.dividerBottom === "gradient_fade" && (
+              <div className="sectionDividerGradientFade" />
+            )}
+          </div>
+        );
+      }
 
       const hasExplicitXMargin =
         section.config?.marginLeft !== undefined ||
         section.config?.marginRight !== undefined ||
         section.config?.marginX !== undefined;
 
-      const finalLeft = bgProps.hasActiveBackground
-        ? undefined
-        : hasExplicitXMargin
+      const finalLeft = hasExplicitXMargin
         ? margins.marginLeft
         : (widthStyle.maxWidth !== "100%" ? "auto" : margins.marginLeft);
 
-      const finalRight = bgProps.hasActiveBackground
-        ? undefined
-        : hasExplicitXMargin
+      const finalRight = hasExplicitXMargin
         ? margins.marginRight
         : (widthStyle.maxWidth !== "100%" ? "auto" : margins.marginRight);
 
       const finalPaddingLeft = paddingStyle.paddingLeft ?? (widthStyle.maxWidth !== "100%" && !hasExplicitXMargin ? margins.marginLeft : undefined);
       const finalPaddingRight = paddingStyle.paddingRight ?? (widthStyle.maxWidth !== "100%" && !hasExplicitXMargin ? margins.marginRight : undefined);
 
-      const animConfig = section.config?.animation || (section as any).animation;
-      const cardStyleVars = buildCardStyleProps(section.config?.cardStyle || section.config);
       return (
         <ScrollReveal
           key={`scroll-${section.id}`}
@@ -354,15 +377,13 @@ function HomepageContent() {
             marginBottom: margins.marginBottom,
             marginLeft: finalLeft,
             marginRight: finalRight,
-            ...(!bgProps.hasActiveBackground ? {
-              ...paddingStyle,
-              ...(finalPaddingLeft ? { paddingLeft: finalPaddingLeft } : {}),
-              ...(finalPaddingRight ? { paddingRight: finalPaddingRight } : {}),
-            } : {}),
+            ...paddingStyle,
+            ...(finalPaddingLeft ? { paddingLeft: finalPaddingLeft } : {}),
+            ...(finalPaddingRight ? { paddingRight: finalPaddingRight } : {}),
             ...(cardStyleVars as any),
           }}
         >
-          {renderedContent}
+          {inner}
         </ScrollReveal>
       );
     };
@@ -719,6 +740,61 @@ function HomepageContent() {
       const imgUrl = rawImg ? getFullImageUrl(rawImg) : "";
 
       const imgPosition = section.config?.imagePosition ?? "left";
+      const imgFit = section.config?.imageFit;
+      const imgMaxHeight = section.config?.imageMaxHeight;
+      const imgFlex = section.config?.imageFlex;
+      const isSidePos = imgPosition === "left" || imgPosition === "right";
+      const resolvedMaxHeight =
+        imgMaxHeight !== undefined && imgMaxHeight !== null
+          ? (typeof imgMaxHeight === "number" ? `${imgMaxHeight}px` : imgMaxHeight)
+          : undefined;
+
+      const naturalRatio = aboutImgRatios[section.id];
+      const autoFlex =
+        isSidePos && !imgFlex && naturalRatio
+          ? naturalRatio >= 1.4
+            ? 1.5
+            : naturalRatio <= 0.8
+            ? 0.9
+            : 1
+          : undefined;
+      const effectiveFlex = imgFlex ?? autoFlex;
+
+      const wrapperStyle: React.CSSProperties = {
+        ...(effectiveFlex && isSidePos ? { flex: effectiveFlex } : {}),
+        ...(resolvedMaxHeight
+          ? isSidePos
+            ? { ["--about-image-height" as any]: resolvedMaxHeight }
+            : { maxHeight: resolvedMaxHeight }
+          : {}),
+        ...(isSidePos && imgFit === "contain"
+          ? {
+              height: "auto",
+              maxHeight: resolvedMaxHeight || "480px",
+              boxShadow: "none",
+              overflow: "visible",
+              background: "transparent",
+            }
+          : {}),
+      };
+
+      const imageStyle: React.CSSProperties = {
+        ...(isSidePos && imgFit === "contain"
+          ? {
+              objectFit: "contain",
+              width: "auto",
+              maxWidth: "100%",
+              height: "auto",
+              maxHeight: resolvedMaxHeight || "480px",
+              borderRadius: "16px",
+              boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
+            }
+          : {
+              ...(imgFit ? { objectFit: imgFit } : {}),
+              ...(!isSidePos && resolvedMaxHeight ? { maxHeight: resolvedMaxHeight } : {}),
+            }),
+      };
+
       const contentClass = `${styles.aboutCompanyContent} ${styles[`imgPos_${imgPosition}`]}`;
       const finalHeaderTitle = titleText || (section.title === undefined ? postTitleStr : "");
 
@@ -731,8 +807,24 @@ function HomepageContent() {
           />
           <div className={contentClass}>
             {imgUrl && (
-              <div className={styles.aboutCompanyImageWrapper}>
-                <img src={imgUrl} alt={finalHeaderTitle || "About"} className={styles.aboutCompanyImage} />
+              <div className={styles.aboutCompanyImageWrapper} style={wrapperStyle}>
+                <img
+                  src={imgUrl}
+                  alt={finalHeaderTitle || "About"}
+                  className={styles.aboutCompanyImage}
+                  style={imageStyle}
+                  onLoad={(e) => {
+                    const img = e.currentTarget;
+                    if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                      const ratio = img.naturalWidth / img.naturalHeight;
+                      setAboutImgRatios((prev) =>
+                        prev[section.id] === ratio
+                          ? prev
+                          : { ...prev, [section.id]: ratio }
+                      );
+                    }
+                  }}
+                />
               </div>
             )}
             <div className={styles.aboutCompanyText}>

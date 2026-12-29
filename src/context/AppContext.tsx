@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { api } from "@/services/api";
 import clientConfig from "@/config/clientConfig.json";
 import { applyTheme, DEFAULT_DESIGN_LANGUAGE } from "@/utils/theme";
-import { initCampaignTracker } from "@/utils/campaignTracker";
+import { initCampaignTracker, trackInteractionClick } from "@/utils/campaignTracker";
+import { buildTenantHref, extractOrgFromLocation } from "@/utils/tenantRouting";
 import { translations, TranslationSet } from "@/constants/translations";
 import {
   useCartStore,
@@ -52,32 +53,61 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
   const setLang = useUIStore((s) => s.setLang);
   const setAppModeDirect = useUIStore((s) => s.setAppModeDirect);
 
-  // Track campaign parameters whenever route changes
-  useEffect(() => {
-    initCampaignTracker(clientConfig.baseUrl);
-  }, [pathname]);
+  const searchStr = typeof window !== "undefined" ? window.location.search : "";
+  const { orgName: activeOrgName, isExplicitTenant } = extractOrgFromLocation(pathname, searchStr);
 
-  // Bootstrap setup data on mount
+  // Track campaign parameters whenever route changes — wait until config.id is resolved
+  // so visits are stored under the canonical organizationId (not defaultOrgName)
   useEffect(() => {
+    if (!config?.id) return;
+    initCampaignTracker(clientConfig.baseUrl, config.id);
+  }, [pathname, config?.id]);
+
+  // Track WhatsApp & direct CTA interactions across all sections in production
+  useEffect(() => {
+    const handleWhatsAppClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const href = anchor.getAttribute("href") || "";
+      if (/wa\.me|whatsapp\.com|whatsapp:/i.test(href)) {
+        const sectionEl = anchor.closest("[id]") as HTMLElement | null;
+        trackInteractionClick(clientConfig.baseUrl, {
+          eventType: "interaction",
+          action: "whatsapp_click",
+          section: sectionEl?.id || undefined,
+          label: (anchor.textContent || anchor.getAttribute("aria-label") || "whatsapp").trim().slice(0, 80),
+          targetUrl: href,
+          organizationId: config?.id || activeOrgName,
+        });
+      }
+    };
+    document.addEventListener("click", handleWhatsAppClick, true);
+    return () => document.removeEventListener("click", handleWhatsAppClick, true);
+  }, [config?.id, activeOrgName]);
+
+  // Bootstrap setup data on mount and whenever activeOrgName changes in URL
+  useEffect(() => {
+    let cancelled = false;
     async function loadData() {
-      initCampaignTracker(clientConfig.baseUrl);
       setLoading(true);
+      setCategories([]);
+      setProductCategories([]);
+      setPosts([]);
+      setProducts([]);
+      setOffers([]);
 
       try {
         const savedTheme = localStorage.getItem("theme");
         const savedLang = localStorage.getItem("lang") as "ar" | "en" | null;
         const savedMode = localStorage.getItem("appMode") as AppMode | null;
 
-        if (savedTheme) {
+        if (savedTheme === "dark" || savedTheme === "light") {
           setTheme(savedTheme);
           document.documentElement.setAttribute("data-theme", savedTheme);
         } else {
-          const isSystemDark = window.matchMedia(
-            "(prefers-color-scheme: dark)"
-          ).matches;
-          const initialTheme = isSystemDark ? "dark" : "light";
-          setTheme(initialTheme);
-          document.documentElement.setAttribute("data-theme", initialTheme);
+          setTheme("light");
+          document.documentElement.setAttribute("data-theme", "light");
         }
 
         if (savedLang) {
@@ -89,7 +119,8 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
         const existingToken = api.getStoredToken();
         setAuthToken(existingToken);
 
-        const orgConfig = await api.getConfig(clientConfig.defaultOrgName);
+        const orgConfig = await api.getConfig(activeOrgName);
+        if (cancelled) return;
         setConfig({
           appVersion: clientConfig.appVersion,
           appBuildIndex: clientConfig.appBuildIndex,
@@ -100,7 +131,7 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
         const initialMode = configMode ?? savedMode ?? "blog";
         setAppModeDirect(initialMode);
 
-        const orgId = orgConfig.id || clientConfig.defaultOrgName;
+        const orgId = orgConfig.id || activeOrgName;
         const [
           categoriesList,
           productCategoriesList,
@@ -123,6 +154,7 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
             .catch(() => null),
         ]);
 
+        if (cancelled) return;
         setCategories(categoriesList.filter((c) => c.isActive));
         setProductCategories(productCategoriesList.filter((c) => c.isActive));
         setPosts(postsList.filter((p) => p.isActive));
@@ -152,12 +184,18 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         console.error("Error loading setup data", err);
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
 
     loadData();
+    return () => {
+      cancelled = true;
+    };
   }, [
+    activeOrgName,
     setAppModeDirect,
     setAuthToken,
     setCategories,
@@ -189,7 +227,8 @@ export function AppContextProvider({ children }: { children: ReactNode }) {
         config.themes,
         theme === "dark",
         config.website?.themePreset,
-        config.website?.designLanguage || DEFAULT_DESIGN_LANGUAGE
+        config.website?.designLanguage || DEFAULT_DESIGN_LANGUAGE,
+        config.website?.backgroundPattern || "none"
       );
     }
   }, [config, theme]);
@@ -224,8 +263,16 @@ export function useApp() {
 
   const t = translations[ui.lang] || translations.ar;
 
+  const pathname = usePathname();
+  const searchStr = typeof window !== "undefined" ? window.location.search : "";
+  const { orgName, isExplicitTenant } = extractOrgFromLocation(pathname, searchStr);
+  const tenantHref = (path: string) => buildTenantHref(path, orgName, isExplicitTenant);
+
   return {
     config: catalog.config,
+    orgName,
+    isExplicitTenant,
+    tenantHref,
     categories: catalog.categories,
     productCategories: catalog.productCategories,
     posts: catalog.posts,

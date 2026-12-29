@@ -518,6 +518,9 @@ export interface WebsiteSection {
     variant?: string;
     postSlug?: string;
     imagePosition?: 'left' | 'right' | 'top' | 'bottom' | 'full';
+    imageFit?: 'cover' | 'contain';
+    imageMaxHeight?: number | string;
+    imageFlex?: number;
     items?: any[];
     tabs?: any[];
     plans?: any[];
@@ -593,7 +596,11 @@ export interface WebsiteConfig {
   customNavbarTextColor?: string;
   navbarTextColor?: string;
   footerLayout?: 'classic' | 'floating' | 'boxed';
-  footerTheme?: 'glass' | 'solid' | 'gradient' | 'accent';
+  footerTheme?: 'glass' | 'solid' | 'gradient' | 'accent' | 'custom';
+  customFooterBg?: string;
+  footerBg?: string;
+  customFooterTextColor?: string;
+  footerTextColor?: string;
   showStoreCategoriesInNavbar?: boolean;
   showBlogCategoriesInNavbar?: boolean;
   showStoreCategoriesInFooter?: boolean;

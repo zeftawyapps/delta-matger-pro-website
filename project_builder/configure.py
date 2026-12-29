@@ -518,10 +518,18 @@ def main():
     config_json_dir = os.path.join(project_root, "src", "config")
     os.makedirs(config_json_dir, exist_ok=True)
     
+    allow_multi_org_url = target_org.get(
+        "allowMultiOrgUrl",
+        client_data.get("allowMultiOrgUrl", False)
+    )
+    if isinstance(allow_multi_org_url, str):
+        allow_multi_org_url = allow_multi_org_url.strip().lower() == "true"
+
     client_config_json = {
         "activeClient": client_name,
         "activeOrg": target_org_id,
         "defaultOrgName": default_org_name,
+        "allowMultiOrgUrl": bool(allow_multi_org_url),
         "hostingSite": hosting_site,
         "env": active_env,
         "baseUrl": base_url,

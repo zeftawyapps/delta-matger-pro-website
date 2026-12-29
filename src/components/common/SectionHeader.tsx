@@ -3,6 +3,7 @@
 import React from "react";
 import { useApp } from "@/context/AppContext";
 import { resolveLocalizedText } from "@/utils/sectionHelpers";
+import { adaptColorForDarkMode } from "@/utils/theme";
 import { LocalizedString, SectionTitleStyle, SectionTitleAlign, SectionTitleSize } from "@/types";
 import styles from "./SectionHeader.module.css";
 
@@ -37,7 +38,8 @@ export default function SectionHeader({
   className = "",
   style,
 }: SectionHeaderProps) {
-  const { lang } = useApp();
+  const { lang, theme } = useApp();
+  const isDarkMode = theme === "dark";
 
   const titleStr = resolveLocalizedText(title || config?.title, lang);
   const subStr = resolveLocalizedText(subtitle || description || config?.subtitle || config?.description, lang);
@@ -107,8 +109,15 @@ export default function SectionHeader({
     ...(rawAlign === "center" ? { textAlign: "center" as const, width: "100%" } : {}),
   };
 
+  const adaptedTitleColor = config?.titleColor
+    ? adaptColorForDarkMode(config.titleColor, "text", isDarkMode)
+    : undefined;
+  const adaptedSubtitleColor = config?.subtitleColor
+    ? adaptColorForDarkMode(config.subtitleColor, "text", isDarkMode)
+    : undefined;
+
   if (isSolid) {
-    const solidColor = config?.titleColor || "var(--fg)";
+    const solidColor = adaptedTitleColor || "var(--fg)";
     titleCustomStyle.color = solidColor;
     titleCustomStyle.WebkitTextFillColor = solidColor;
     titleCustomStyle.background = "none";
@@ -116,26 +125,29 @@ export default function SectionHeader({
     titleCustomStyle.WebkitBackgroundClip = "unset";
     titleCustomStyle.backgroundClip = "unset";
   } else if (isGlow) {
-    const glowColor = config?.glowColor || config?.titleColor || "var(--primary)";
-    const textColor = config?.titleColor || "var(--fg)";
+    const glowColor = config?.glowColor || adaptedTitleColor || "var(--primary)";
+    const textColor = adaptedTitleColor || "var(--fg)";
     titleCustomStyle.color = textColor;
     titleCustomStyle.WebkitTextFillColor = textColor;
     titleCustomStyle.textShadow = `0 0 24px color-mix(in srgb, ${glowColor} 50%, transparent)`;
-  } else if (isGradient && Array.isArray(config?.titleGradient) && config.titleGradient.length >= 2 && !config?.titleColor) {
-    titleCustomStyle.background = `linear-gradient(135deg, ${config.titleGradient.join(", ")})`;
+  } else if (isGradient && Array.isArray(config?.titleGradient) && config.titleGradient.length >= 2 && !adaptedTitleColor) {
+    const gradColors = config.titleGradient.map((c: string) => adaptColorForDarkMode(c, "text", isDarkMode));
+    titleCustomStyle.background = `linear-gradient(135deg, ${gradColors.join(", ")})`;
     titleCustomStyle.WebkitBackgroundClip = "text";
     titleCustomStyle.backgroundClip = "text";
     titleCustomStyle.WebkitTextFillColor = "transparent";
-  } else if (config?.titleColor) {
-    titleCustomStyle.color = config.titleColor;
-    titleCustomStyle.WebkitTextFillColor = config.titleColor;
+  } else if (adaptedTitleColor) {
+    titleCustomStyle.color = adaptedTitleColor;
+    titleCustomStyle.WebkitTextFillColor = adaptedTitleColor;
     titleCustomStyle.background = "none";
     titleCustomStyle.backgroundImage = "none";
     titleCustomStyle.WebkitBackgroundClip = "unset";
     titleCustomStyle.backgroundClip = "unset";
   }
 
-  const accentColor = config?.accentColor || config?.titleColor || "var(--primary)";
+  const accentColor = config?.accentColor
+    ? adaptColorForDarkMode(config.accentColor, "text", isDarkMode)
+    : adaptedTitleColor || "var(--primary)";
   const accentBarStyle: React.CSSProperties = {
     background: `linear-gradient(90deg, ${accentColor}, var(--secondary, #7850dc))`,
     boxShadow: `0 0 10px color-mix(in srgb, ${accentColor} 40%, transparent)`,
@@ -150,7 +162,7 @@ export default function SectionHeader({
   };
 
   const subtitleCustomStyle: React.CSSProperties = {
-    ...(config?.subtitleColor ? { color: config.subtitleColor, opacity: 1 } : {}),
+    ...(adaptedSubtitleColor ? { color: adaptedSubtitleColor, opacity: 1 } : {}),
   };
 
   const rawBadgeColor =

@@ -6,6 +6,7 @@ import { useCartSummary } from "@/hooks/useCartSummary";
 import { api } from "@/services/api";
 import clientConfig from "@/config/clientConfig.json";
 import { clearCampaignAttribution } from "@/utils/campaignTracker";
+import { isErpEnabledForOrg } from "@/utils/entitlements";
 import { formatPrice } from "@/utils/currency";
 import styles from "@/components/Navbar/Navbar.module.css";
 
@@ -337,6 +338,7 @@ export default function CheckoutModal({
         allowDefaultWorkflow,
         calculationMode,
         orderMode,
+        useErp: isErpEnabledForOrg(config),
       });
 
       clearCart();

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { getSectionHeaderTexts, resolveLocalizedText } from "@/utils/sectionHelpers";
 import SectionHeader from "@/components/common/SectionHeader";
@@ -24,9 +25,8 @@ export default function PainPointAgitation({
   config = {},
 }: PainPointAgitationProps) {
   const { lang } = useApp();
-  const { titleText, descText, hasHeader } = getSectionHeaderTexts({ title, description }, lang);
+  const { titleText, descText } = getSectionHeaderTexts({ title, description }, lang);
   const badgeText = resolveLocalizedText(config.badgeText, lang);
-  const highlightAlertWord = resolveLocalizedText(config.highlightAlertWord, lang);
   const cards = Array.isArray(config.cards)
     ? config.cards
     : Array.isArray(config.items)
@@ -47,15 +47,41 @@ export default function PainPointAgitation({
       <div className={styles.painGrid}>
         {cards.map((card: any, idx: number) => {
           const icon = PAIN_ICONS[card.icon] || card.icon || "❗";
+          const btnHref = card.buttonLink || card.customUrl || card.demoLink || card.linkUrl || "";
+          const btnLabel = resolveLocalizedText(card.buttonText, lang);
+          const isExternal = typeof btnHref === "string" && /^https?:\/\//i.test(btnHref);
+
           return (
             <div key={idx} className={`${styles.painCard} glassCard attractiveCard`}>
               <div className={styles.painIconBox}>{icon}</div>
-              <h3 style={{ margin: 0, fontSize: "1.25rem" }}>
-                {resolveLocalizedText(card.title, lang)}
-              </h3>
-              <p style={{ margin: 0, opacity: 0.78 }}>
-                {resolveLocalizedText(card.desc || card.description, lang)}
-              </p>
+              <div className={styles.painCardBody}>
+                <h3 style={{ margin: 0, fontSize: "1.2rem" }}>
+                  {resolveLocalizedText(card.title, lang)}
+                </h3>
+                <p style={{ margin: 0, opacity: 0.78, lineHeight: 1.65 }}>
+                  {resolveLocalizedText(card.desc || card.description, lang)}
+                </p>
+                {btnHref && (
+                  <div className={styles.painCardAction}>
+                    {isExternal ? (
+                      <a
+                        href={btnHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.painActionBtn}
+                      >
+                        <span>{btnLabel || (lang === "ar" ? "اطلب الآن" : "Request Now")}</span>
+                        <span>{lang === "ar" ? "←" : "→"}</span>
+                      </a>
+                    ) : (
+                      <Link href={btnHref} className={styles.painActionBtn}>
+                        <span>{btnLabel || (lang === "ar" ? "اطلب الآن" : "Request Now")}</span>
+                        <span>{lang === "ar" ? "←" : "→"}</span>
+                      </Link>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           );
         })}

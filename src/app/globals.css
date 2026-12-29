@@ -1005,6 +1005,37 @@ html[dir="rtl"] .customSelect {
   transform: translateX(0);
 }
 
+/* Staggered Item Animation Support (when ScrollReveal detects multi-item grids/lists) */
+.scrollRevealContainer[data-stagger="true"] {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+.scrollRevealContainer .scrollStaggerItem {
+  will-change: opacity, transform;
+}
+
+.scrollRevealContainer.isRevealed .scrollStaggerItem.scrollAnim_fade_up {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.scrollRevealContainer.isRevealed .scrollStaggerItem.scrollAnim_fade_in {
+  opacity: 1;
+}
+
+.scrollRevealContainer.isRevealed .scrollStaggerItem.scrollAnim_zoom_in {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.scrollRevealContainer.isRevealed .scrollStaggerItem.scrollAnim_slide_left,
+.scrollRevealContainer.isRevealed .scrollStaggerItem.scrollAnim_slide_right {
+  opacity: 1;
+  transform: translateX(0);
+}
+
 /* Accessibility: Disable motion if user prefers reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .scrollRevealContainer,

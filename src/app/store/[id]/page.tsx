@@ -75,10 +75,15 @@ interface SelectedVariantState {
 export default function ProductContent() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
-  const { addToCart, lang, t, config, products, productCategories, organizationPolicy } = useApp();
+  const { addToCart, lang, t, config, products, productCategories, organizationPolicy, tenantHref } = useApp();
 
-  // Find the active product from context list
-  const product = products.find((p) => String(p.id) === String(id));
+  // Strict organization isolation: ensure the product belongs to the active organization
+  const rawProduct = products.find((p) => String(p.id) === String(id));
+  const product =
+    rawProduct &&
+    (!rawProduct.organizationId || !config?.id || String(rawProduct.organizationId) === String(config.id))
+      ? rawProduct
+      : undefined;
 
   // State controls
   const [activeImg, setActiveImg] = useState("");
@@ -359,9 +364,13 @@ export default function ProductContent() {
       <div className={styles.wrapper}>
         <Navbar />
         <div className={styles.notFound}>
-          <h2>Product not found / المنتج غير موجود</h2>
-          <Link href="/store" className="glowButton">
-            Back to Shop / العودة للمتجر
+          <h2>
+            {lang === "ar"
+              ? "المنتج غير موجود أو قد تم حذفه"
+              : "Product not found or has been removed"}
+          </h2>
+          <Link href={tenantHref("/store")} className="glowButton">
+            {lang === "ar" ? "العودة للمتجر" : "Back to Shop"}
           </Link>
         </div>
         <Footer />

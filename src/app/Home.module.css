@@ -4,7 +4,22 @@
   min-height: 100vh;
   padding-top: var(--navbar-height, calc(65px + env(safe-area-inset-top, 0px)));
   background-color: var(--bg);
-  background-image: 
+}
+
+:global(:root[data-bg-pattern="dots"]) .wrapper {
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 5.5%, transparent) 1.2px, transparent 1.2px);
+  background-size: 28px 28px;
+}
+
+:global(:root[data-bg-pattern="grid"]) .wrapper {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 35%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 35%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+:global(:root[data-bg-pattern="mesh"]) .wrapper {
+  background-image:
     radial-gradient(circle at 15% 15%, light-dark(rgba(240, 235, 255, 0.6), rgba(28, 20, 50, 0.45)) 0%, transparent 65%),
     radial-gradient(color-mix(in srgb, var(--fg) 5.5%, transparent) 1.2px, transparent 1.2px);
   background-size: 100% 100%, 28px 28px;
@@ -417,10 +432,23 @@
 /* التحكم باتجاه العناصر (موضع الصورة) */
 .imgPos_left {
   flex-direction: row;
+  align-items: stretch;
 }
 
 .imgPos_right {
   flex-direction: row-reverse;
+  align-items: stretch;
+}
+
+.imgPos_left .aboutCompanyImageWrapper,
+.imgPos_right .aboutCompanyImageWrapper {
+  height: auto;
+  min-height: var(--about-image-height, 360px);
+}
+
+.imgPos_left .aboutCompanyText,
+.imgPos_right .aboutCompanyText {
+  justify-content: center;
 }
 
 .imgPos_top,
@@ -442,7 +470,7 @@
   max-width: 100% !important;
   margin-inline: auto !important;
   height: auto !important;
-  max-height: clamp(260px, 42vh, 420px) !important;
+  max-height: var(--about-image-height, clamp(260px, 42vh, 420px));
 }
 
 .imgPos_top .aboutCompanyImage,
@@ -451,7 +479,7 @@
   width: auto !important;
   max-width: 100% !important;
   height: auto !important;
-  max-height: clamp(260px, 42vh, 420px) !important;
+  max-height: var(--about-image-height, clamp(260px, 42vh, 420px));
   object-fit: contain !important;
   object-position: center !important;
 }

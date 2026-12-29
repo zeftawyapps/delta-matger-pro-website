@@ -1,6 +1,6 @@
 import React from 'react';
 import { LocalizedString, SectionBackgroundConfig, WebsiteSection } from '../types';
-import { formatColor } from './theme';
+import { adaptColorForDarkMode, formatColor } from './theme';
 
 export function resolveLocalizedText(
   val?: string | LocalizedString | Record<string, string> | null,
@@ -44,7 +44,8 @@ export function getSectionHeaderTexts(
  */
 export function buildSectionBackgroundProps(
   bgConfig?: SectionBackgroundConfig,
-  fallbackBgColor?: string
+  fallbackBgColor?: string,
+  isDarkMode: boolean = false
 ): {
   className: string;
   style: React.CSSProperties;
@@ -56,9 +57,10 @@ export function buildSectionBackgroundProps(
   dividerBottom?: 'none' | 'glow_line' | 'gradient_fade';
 } {
   const rawGlow = formatColor(bgConfig?.glowColor);
-  const rawSolid = formatColor(bgConfig?.solidColor || fallbackBgColor);
+  const rawSolidBase = formatColor(bgConfig?.solidColor || fallbackBgColor);
+  const rawSolid = rawSolidBase ? adaptColorForDarkMode(rawSolidBase, 'bg', isDarkMode) : '';
   const rawGrad = Array.isArray(bgConfig?.gradientColors)
-    ? bgConfig!.gradientColors.map((c) => formatColor(c)).filter(Boolean)
+    ? bgConfig!.gradientColors.map((c) => adaptColorForDarkMode(c, 'bg', isDarkMode)).filter(Boolean)
     : [];
 
   // Auto-infer type if Admin UI did not explicitly set `type`

@@ -701,7 +701,7 @@ html[lang="en"] .btn_outline:hover .readMoreArrow {
 .newsletterSection {
   max-width: 1200px;
   margin: 0 auto;
-  padding: var(--section-padding-y, 2.5rem) 1.5rem;
+  padding: var(--section-padding-y, 2.5rem) var(--section-padding-x, 1.5rem);
   width: 100%;
 }
 

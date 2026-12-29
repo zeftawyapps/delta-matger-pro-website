@@ -176,6 +176,14 @@
   -webkit-text-fill-color: transparent;
 }
 
+.logoText {
+  font-size: clamp(1rem, 0.9rem + 0.5vw, 1.35rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
 /* Search Bar styling */
 .searchWrapper {
   position: relative;
